@@ -1,0 +1,8 @@
+#% text_encoding = iso8859_1
+_package user
+
+# Plain: no explicit module load. Relies only on the JVM classpath.
+_block
+  sw:write("SMOKE greet=", spike_foo.new().greet())
+_endblock
+$

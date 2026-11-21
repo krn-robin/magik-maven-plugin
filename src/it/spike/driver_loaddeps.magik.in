@@ -1,0 +1,17 @@
+#% text_encoding = iso8859_1
+_package user
+
+# Option 2 workaround: explicitly load per-jar dependency before build_one.
+_block
+  majestik:runtime_driver.run("@BUILDER@")
+  _local ok << sw:sw_module_manager.load_module(:@DEP@)
+  sw:write_error("PRELOAD load_module(:@DEP@)=", ok)
+  _local builder << majestik:generic_builder.new("@COMP_ROOT@", "@LIBS@")
+  _local m << builder.build_one("@TARGET@")
+  _if m _isnt _unset
+  _then
+    sw:write_error("built ", m[:name], " -> ", m[:entries].default(sw:rope.new()).size, " entries")
+    sw:write_error("MAJESTIK_BUILD_COMPLETE @TARGET@")
+  _endif
+_endblock
+$

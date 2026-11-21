@@ -1,0 +1,24 @@
+#% text_encoding = iso8859_1
+_package user
+
+# Load-time use of bar: foo's exemplar inherits from bar's spike_bar.
+_pragma(classify_level=advanced)
+sw:def_slotted_exemplar(:spike_foo, {}, {@spike_bar})
+$
+
+_pragma(classify_level=advanced)
+_global spike_foo_load_value << spike_bar_proc()
+$
+
+_pragma(classify_level=advanced)
+_method spike_foo.new()
+  >> _clone
+_endmethod
+$
+
+# Runtime use of bar: calls inherited bar method and bar global proc.
+_pragma(classify_level=advanced)
+_method spike_foo.greet()
+  >> "foo says: " + _self.hello() + " / " + spike_bar_proc()
+_endmethod
+$

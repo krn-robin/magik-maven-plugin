@@ -1,0 +1,10 @@
+#% text_encoding = iso8859_1
+_package user
+
+# Workaround probe: explicitly load bar, then use it.
+_block
+  sw:write("SMOKE load_module(:bar)=", sw:sw_module_manager.load_module(:bar))
+  sw:write("SMOKE bar_proc=", spike_bar_proc())
+  sw:write("SMOKE bar_hello=", spike_bar.new().hello())
+_endblock
+$

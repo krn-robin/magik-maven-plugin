@@ -1,0 +1,13 @@
+foo	1
+
+description
+	Reactor IT consumer module (per-jar). Requires bar and computes a value through it.
+end
+
+requires
+	bar
+end
+
+ships_in_fat_jar
+	false
+end

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- `magik-module` packaging: docs/decisions/0006-custom-packaging.md -->
+<component-set>
+  <components>
+    <component>
+      <role>org.apache.maven.lifecycle.mapping.LifecycleMapping</role>
+      <role-hint>magik-module</role-hint>
+      <implementation>org.apache.maven.lifecycle.mapping.DefaultLifecycleMapping</implementation>
+      <configuration>
+        <lifecycles>
+          <lifecycle>
+            <id>default</id>
+            <phases>
+              <validate>com.keronic.majestik:magik-maven-plugin:check-dependencies</validate>
+              <compile>com.keronic.majestik:magik-maven-plugin:compile</compile>
+              <!-- test: reserved for magik:test (docs/decisions/0007-tests-deferred.md) -->
+              <package>com.keronic.majestik:magik-maven-plugin:package-module</package>
+              <install>org.apache.maven.plugins:maven-install-plugin:3.1.3:install</install>
+              <deploy>org.apache.maven.plugins:maven-deploy-plugin:3.1.3:deploy</deploy>
+            </phases>
+          </lifecycle>
+        </lifecycles>
+      </configuration>
+    </component>
+    <component>
+      <role>org.apache.maven.artifact.handler.ArtifactHandler</role>
+      <role-hint>magik-module</role-hint>
+      <implementation>org.apache.maven.artifact.handler.DefaultArtifactHandler</implementation>
+      <configuration>
+        <type>magik-module</type>
+        <extension>jar</extension>
+        <packaging>magik-module</packaging>
+        <language>magik</language>
+        <addedToClasspath>true</addedToClasspath>
+        <includesDependencies>false</includesDependencies>
+      </configuration>
+    </component>
+  </components>
+</component-set>

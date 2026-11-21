@@ -1,0 +1,11 @@
+#% text_encoding = iso8859_1
+_package user
+
+# Consumer-style: ask the module manager to load foo (it loads bar as a prerequisite).
+_block
+  sw:write("SMOKE load_module(:foo)=", sw:sw_module_manager.load_module(:foo))
+  sw:write("SMOKE bar loaded=", sw:sw_module_manager.module_is_loaded?(:bar))
+  sw:write("SMOKE greet=", spike_foo.new().greet())
+  sw:write("SMOKE load_value=", spike_foo_load_value)
+_endblock
+$

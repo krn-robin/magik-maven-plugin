@@ -1,0 +1,9 @@
+bar	1
+
+description
+	Spike dependency module (per-jar). Exports spike_bar exemplar and spike_bar_proc.
+end
+
+ships_in_fat_jar
+	false
+end

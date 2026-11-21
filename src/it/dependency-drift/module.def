@@ -1,0 +1,13 @@
+drift	1
+
+description
+	Invoker IT: requires a module the pom does not declare.
+end
+
+requires
+	bar2
+end
+
+ships_in_fat_jar
+	false
+end

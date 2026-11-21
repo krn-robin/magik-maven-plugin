@@ -1,0 +1,13 @@
+foo	1
+
+description
+	Spike consumer module (per-jar). Requires bar; inherits spike_bar at load time and calls bar at runtime.
+end
+
+requires
+	bar
+end
+
+ships_in_fat_jar
+	false
+end

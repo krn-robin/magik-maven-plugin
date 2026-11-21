@@ -1,0 +1,9 @@
+bar	1
+
+description
+	Reactor IT dependency module (per-jar). Exports the it_bar exemplar.
+end
+
+ships_in_fat_jar
+	false
+end

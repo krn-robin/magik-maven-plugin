@@ -1,0 +1,19 @@
+#% text_encoding = iso8859_1
+_package user
+
+_pragma(classify_level=advanced)
+sw:def_slotted_exemplar(:it_foo, {}, {})
+$
+
+_pragma(classify_level=advanced)
+_method it_foo.new()
+  >> _clone
+_endmethod
+$
+
+# The value is computed through bar's exemplar, so it only works when bar is loaded.
+_pragma(classify_level=advanced)
+_method it_foo.answer()
+  >> it_bar.new().double(21)
+_endmethod
+$

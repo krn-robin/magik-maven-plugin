@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <!-- Coordinates: see docs/decisions/0011-coordinates.md (proposed) -->
+  <groupId>com.keronic.majestik</groupId>
+  <artifactId>magik-maven-plugin</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+  <packaging>maven-plugin</packaging>
+
+  <name>Magik Maven Plugin</name>
+  <description>Compiles Smallworld-style Magik modules to Majestik jars using the Majestik engine.</description>
+
+  <prerequisites>
+    <maven>3.9.0</maven>
+  </prerequisites>
+
+  <properties>
+    <build.dir>${project.basedir}/target</build.dir>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <maven.compiler.release>25</maven.compiler.release>
+    <!-- docs/decisions/0009-maven3-api-java25.md -->
+    <maven.api.version>3.9.9</maven.api.version>
+    <maven.plugin.tools.version>3.15.1</maven.plugin.tools.version>
+    <junit.version>5.11.4</junit.version>
+    <!-- Default engine release the plugin resolves (docs/decisions/0005-engine-as-maven-artifact.md) -->
+    <majestik.engine.version>2026.11.18.3</majestik.engine.version>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.apache.maven</groupId>
+      <artifactId>maven-plugin-api</artifactId>
+      <version>${maven.api.version}</version>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.maven</groupId>
+      <artifactId>maven-core</artifactId>
+      <version>${maven.api.version}</version>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.maven.plugin-tools</groupId>
+      <artifactId>maven-plugin-annotations</artifactId>
+      <version>${maven.plugin.tools.version}</version>
+      <scope>provided</scope>
+    </dependency>
+
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <version>${junit.version}</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <!-- Overridable so parallel builds in one checkout don't share target/: mvn -Dbuild.dir=target-x … -->
+    <directory>${build.dir}</directory>
+    <pluginManagement>
+      <plugins>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-compiler-plugin</artifactId>
+          <version>3.13.0</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-surefire-plugin</artifactId>
+          <version>3.5.2</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-resources-plugin</artifactId>
+          <version>3.3.1</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-jar-plugin</artifactId>
+          <version>3.4.2</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-install-plugin</artifactId>
+          <version>3.1.3</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-deploy-plugin</artifactId>
+          <version>3.1.3</version>
+        </plugin>
+      </plugins>
+    </pluginManagement>
+
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-plugin-plugin</artifactId>
+        <version>${maven.plugin.tools.version}</version>
+        <configuration>
+          <goalPrefix>magik</goalPrefix>
+        </configuration>
+        <dependencies>
+          <!-- The bundled ASM cannot read Java 25 (major 69) class files. -->
+          <dependency>
+            <groupId>org.ow2.asm</groupId>
+            <artifactId>asm</artifactId>
+            <version>9.8</version>
+          </dependency>
+          <dependency>
+            <groupId>org.ow2.asm</groupId>
+            <artifactId>asm-commons</artifactId>
+            <version>9.8</version>
+          </dependency>
+        </dependencies>
+      </plugin>
+    </plugins>
+  </build>
+
+  <!-- Phase 2 (docs/plan.md): maven-invoker-plugin integration tests over src/it/ -->
+  <profiles>
+    <profile>
+      <id>run-its</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-invoker-plugin</artifactId>
+            <version>3.9.0</version>
+            <dependencies>
+              <!-- Groovy 4.0.x (the invoker default) cannot read Java 25 class files (major 69) in the post-build hook. -->
+              <dependency>
+                <groupId>org.apache.groovy</groupId>
+                <artifactId>groovy</artifactId>
+                <version>5.0.2</version>
+              </dependency>
+              <dependency>
+                <groupId>org.apache.groovy</groupId>
+                <artifactId>groovy-json</artifactId>
+                <version>5.0.2</version>
+              </dependency>
+              <dependency>
+                <groupId>org.apache.groovy</groupId>
+                <artifactId>groovy-xml</artifactId>
+                <version>5.0.2</version>
+              </dependency>
+            </dependencies>
+            <configuration>
+              <cloneProjectsTo>${build.dir}/it</cloneProjectsTo>
+              <localRepositoryPath>${build.dir}/local-repo</localRepositoryPath>
+              <settingsFile>${project.basedir}/src/it/settings.xml</settingsFile>
+              <goals>
+                <goal>install</goal>
+              </goals>
+              <postBuildHookScript>verify</postBuildHookScript>
+              <!-- The IT pom reads the engine version from this property (AbstractDependencyMojo). -->
+              <properties>
+                <majestik.engine.version>${majestik.engine.version}</majestik.engine.version>
+              </properties>
+              <scriptVariables>
+                <localRepo>${build.dir}/local-repo</localRepo>
+                <majestikJar>${user.home}/.m2/repository/com/keronic/majestik/majestik/${majestik.engine.version}/majestik-${majestik.engine.version}.jar</majestikJar>
+              </scriptVariables>
+            </configuration>
+            <executions>
+              <execution>
+                <id>install</id>
+                <goals>
+                  <goal>install</goal>
+                </goals>
+              </execution>
+              <execution>
+                <id>run</id>
+                <goals>
+                  <goal>run</goal>
+                </goals>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
+</project>

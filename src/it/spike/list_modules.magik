@@ -1,0 +1,15 @@
+#% text_encoding = iso8859_1
+_package user
+
+# Lists every module the runtime knows about at boot (no explicit load).
+_block
+  _local names << sw:rope.new()
+  _for mod _over sw:sw_module_manager.defined_modules.fast_elements()
+  _loop
+    names.add_last(mod.name.write_string)
+  _endloop
+  sw:write("MODULES count=", names.size)
+  _for n _over names.as_sorted_collection().fast_elements()
+  _loop sw:write("MODULE ", n) _endloop
+_endblock
+$
