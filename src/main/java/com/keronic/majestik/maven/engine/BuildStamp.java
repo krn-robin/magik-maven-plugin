@@ -10,18 +10,23 @@ import java.nio.file.SimpleFileVisitor;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.SortedMap;
 import java.util.TreeMap;
+
+import com.keronic.majestik.maven.engine.RuntimeAssembler.JarEntry;
 
 /**
  * Fingerprint of everything that determines a compile's output, stored as {@code <workDir>/build.stamp}.
  * A matching stamp plus an existing module jar lets {@code magik:compile} skip the engine fork.
  *
  * <p>Inputs: the files the stager would copy (same exclusion rules as {@link CompRootStager#isExcluded}), the
- * {@code product.def} that is staged with them, the engine builder, and the caller's settings (engine version,
+ * {@code product.def} that is staged with them, the engine builder, the dependency module jars, and the caller's settings (engine version,
  * plugin version, product, group, JVM arguments, ...). Paths are relative, content is hashed, and everything is
  * sorted, so the result does not depend on the file system walk order.
  */
@@ -42,6 +47,18 @@ public final class BuildStamp {
      */
     public static String compute(Path moduleDir, Path workDir, Path builder, Optional<Path> productDef,
             SortedMap<String, String> settings) throws IOException {
+        return compute(moduleDir, workDir, builder, productDef, settings, List.of());
+    }
+
+    /**
+     * As {@link #compute(Path, Path, Path, Optional, SortedMap)}, also fingerprinting the dependency module jars that
+     * are copied next to the engine for the build: each one's file name and content, so a changed dependency
+     * triggers a rebuild.
+     *
+     * @param dependencyJars the module jars the build loads, with the name each gets in the engine directory
+     */
+    public static String compute(Path moduleDir, Path workDir, Path builder, Optional<Path> productDef,
+            SortedMap<String, String> settings, List<JarEntry> dependencyJars) throws IOException {
         Path src = moduleDir.toAbsolutePath().normalize();
         Path work = workDir.toAbsolutePath().normalize();
         SortedMap<String, String> files = new TreeMap<>();
@@ -74,6 +91,12 @@ public final class BuildStamp {
         text.append("builder ").append(sha256(Files.readAllBytes(builder))).append('\n');
         if (productDef.isPresent()) {
             text.append("product.def ").append(sha256(Files.readAllBytes(productDef.get()))).append('\n');
+        }
+        List<JarEntry> deps = new ArrayList<>(dependencyJars);
+        deps.sort(Comparator.comparing(JarEntry::fileName));
+        for (JarEntry dep : deps) {
+            text.append("dependency ").append(dep.fileName()).append(' ')
+                    .append(sha256(Files.readAllBytes(dep.source()))).append('\n');
         }
         for (Map.Entry<String, String> e : files.entrySet()) {
             text.append("file ").append(e.getKey()).append(' ').append(e.getValue()).append('\n');

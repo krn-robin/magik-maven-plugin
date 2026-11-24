@@ -1,6 +1,7 @@
 package com.keronic.majestik.maven.engine;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -104,12 +105,31 @@ class LoadListTest {
     }
 
     @Test
-    void missingTopLevelListIsReported() {
-        LoadListException e = assertThrows(LoadListException.class, () -> LoadList.validate(tmp));
+    void moduleWithoutAnyLoadListIsSourceless() throws Exception {
+        touch("module.def");
 
+        assertTrue(LoadList.isSourceless(tmp));
+        assertEquals(List.of(), LoadList.sources(tmp));
+        LoadList.validate(tmp);
+    }
+
+    @Test
+    void moduleWithSourceListButNoRootListIsNotSourceless() throws Exception {
+        write("source/load_list.txt", "a\n");
+        touch("source/a.magik");
+
+        assertFalse(LoadList.isSourceless(tmp));
+        LoadListException e = assertThrows(LoadListException.class, () -> LoadList.validate(tmp));
         assertTrue(e.getMessage().contains("load_list.txt not found in " + tmp.toAbsolutePath().normalize()),
                 e.getMessage());
-        assertTrue(!e.getMessage().contains("exists, but"), e.getMessage());
+    }
+
+    @Test
+    void moduleWithRootListIsNotSourceless() throws Exception {
+        write("load_list.txt", "source/\n");
+        write("source/load_list.txt", "");
+
+        assertFalse(LoadList.isSourceless(tmp));
     }
 
     @Test

@@ -1,0 +1,9 @@
+#% text_encoding = iso8859_1
+_package user
+
+# A method defined on bar's exemplar. Building this needs bar's exemplar at compile time.
+_pragma(classify_level=advanced)
+_method ctd_bar.extra()
+  >> "extra from ctd_foo"
+_endmethod
+$

@@ -22,6 +22,16 @@ public final class ModuleJars {
      * @throws IOException when the jar cannot be read
      */
     public static String jarFileName(Path jar) throws IOException {
+        return moduleName(jar) + ".jar";
+    }
+
+    /**
+     * The module name of a module jar, i.e. its {@code Bundle-Name}. This is the name {@code load_module} takes.
+     *
+     * @throws IllegalArgumentException when the jar has no manifest, no {@code Bundle-Name}, or an unusable one
+     * @throws IOException when the jar cannot be read
+     */
+    public static String moduleName(Path jar) throws IOException {
         String name;
         try (JarFile jf = new JarFile(jar.toFile())) {
             Manifest mf = jf.getManifest();
@@ -40,6 +50,6 @@ public final class ModuleJars {
                 || name.equals("..")) {
             throw new IllegalArgumentException(jar.getFileName() + " has an unusable " + BUNDLE_NAME + " '" + name + "'");
         }
-        return name + ".jar";
+        return name;
     }
 }

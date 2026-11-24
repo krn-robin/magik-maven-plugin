@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -62,5 +63,32 @@ class DriverWriterTest {
         assertArrayEquals(expected.getBytes(ISO_8859_1), bytes);
         assertTrue(new String(bytes, ISO_8859_1).contains("libsé"));
         assertTrue(bytes.length > 0 && (bytes[bytes.length - 1] == '\n' || bytes[bytes.length - 1] == '$'));
+    }
+
+    @Test
+    void preloadsAreLoadedAfterTheBuilderAndBeforeBuildOne() {
+        String out = DriverWriter.render(Path.of("/opt/builder.zip"), Path.of("/work/comp_root"),
+                Path.of("/work/libs"), "foo", List.of("bar", "baz_2"));
+        assertFalse(out.contains("${"), out);
+        int run = out.indexOf("majestik:runtime_driver.run(");
+        int bar = out.indexOf("\tsw:sw_module_manager.load_module(:bar)");
+        int baz = out.indexOf("\tsw:sw_module_manager.load_module(:baz_2)");
+        int builder = out.indexOf("generic_builder.new(");
+        int build = out.indexOf("build_one(\"foo\")");
+        assertTrue(run >= 0 && run < bar && bar < baz && baz < builder && builder < build, out);
+    }
+
+    @Test
+    void withoutPreloadsNoLoadCallIsRendered() {
+        String out = DriverWriter.render(Path.of("/b"), Path.of("/c"), Path.of("/l"), "foo");
+        assertFalse(out.contains("load_module"), out);
+    }
+
+    @Test
+    void rejectsBadPreloadNames() {
+        for (String bad : new String[] {"", "my-mod", "a)b", "x y", "bar\n"}) {
+            assertThrows(IllegalArgumentException.class,
+                    () -> DriverWriter.render(tmp, tmp, tmp, "foo", List.of(bad)), bad);
+        }
     }
 }

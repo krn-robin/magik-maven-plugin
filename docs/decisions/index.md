@@ -15,7 +15,8 @@ waiting on evidence. `superseded` ones are kept for history and point to their r
 * [0003 module.def is the dependency source of truth](0003-module-def-source-of-truth.md) - accepted; pom dependencies are derived from `requires`.
 * [0004 Sync goal rewrites the pom, compile checks it](0004-sync-goal-rewrites-pom.md) - accepted; `sync-dependencies` plus a drift check.
 * [0008 Compiling against prebuilt dependency jars](0008-prebuilt-dependency-compilation.md) - superseded by [0012](0012-classpath-module-loading.md).
-* [0012 Classpath module loading and the compile classpath](0012-classpath-module-loading.md) - accepted; compile uses majestik.jar alone, per-jar modules load from the classpath via an engine task, `magik:assemble` as a stopgap.
+* [0012 Classpath module loading and the compile classpath](0012-classpath-module-loading.md) - accepted; amended by 0014. Per-jar modules load from the classpath via an engine task, `magik:assemble` as a stopgap; the compile classpath part is replaced by 0014.
+* [0014 Compile with dependency jars](0014-compile-with-dependency-jars.md) - accepted; compile puts majestik.jar and the dependency jars on the fork's classpath and the driver loads each dependency before building (amends 0012).
 
 ## Engine and toolchain
 

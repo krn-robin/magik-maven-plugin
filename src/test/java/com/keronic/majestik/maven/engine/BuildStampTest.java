@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Optional;
 import java.util.SortedMap;
 import java.util.TreeMap;
@@ -158,5 +159,47 @@ class BuildStampTest {
         BuildStamp.delete(work);
         assertFalse(Files.exists(work.resolve(BuildStamp.FILE_NAME)));
         BuildStamp.delete(work);
+    }
+
+    private Path dependency(String name, String content) throws IOException {
+        Path jar = tmp.resolve(name);
+        Files.writeString(jar, content);
+        return jar;
+    }
+
+    private String stampWithDeps(List<RuntimeAssembler.JarEntry> deps) throws IOException {
+        return BuildStamp.compute(module, work, builder, Optional.empty(), settings("2026.11.18.3"), deps);
+    }
+
+    @Test
+    void dependencyJarsAreFingerprinted() throws IOException {
+        Path bar = dependency("bar-1.0.jar", "bar v1");
+        RuntimeAssembler.JarEntry barEntry = new RuntimeAssembler.JarEntry("bar.jar", bar);
+
+        assertEquals(stampWithDeps(List.of(barEntry)), stampWithDeps(List.of(barEntry)));
+        assertNotEquals(stamp(), stampWithDeps(List.of(barEntry)));
+    }
+
+    @Test
+    void changedDependencyContentChangesStamp() throws IOException {
+        Path bar = dependency("bar-1.0.jar", "bar v1");
+        String before = stampWithDeps(List.of(new RuntimeAssembler.JarEntry("bar.jar", bar)));
+        Files.writeString(bar, "bar v2");
+        String after = stampWithDeps(List.of(new RuntimeAssembler.JarEntry("bar.jar", bar)));
+
+        assertNotEquals(before, after);
+    }
+
+    @Test
+    void dependencyFileNameAndOrderInListDoNotMatter() throws IOException {
+        Path bar = dependency("bar-1.0.jar", "bar v1");
+        Path baz = dependency("baz-1.0.jar", "baz v1");
+        RuntimeAssembler.JarEntry barEntry = new RuntimeAssembler.JarEntry("bar.jar", bar);
+        RuntimeAssembler.JarEntry bazEntry = new RuntimeAssembler.JarEntry("baz.jar", baz);
+
+        assertEquals(stampWithDeps(List.of(barEntry, bazEntry)),
+                stampWithDeps(List.of(bazEntry, barEntry)));
+        assertNotEquals(stampWithDeps(List.of(barEntry)),
+                stampWithDeps(List.of(new RuntimeAssembler.JarEntry("other.jar", bar))));
     }
 }

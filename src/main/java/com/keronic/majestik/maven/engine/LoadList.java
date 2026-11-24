@@ -38,8 +38,18 @@ public final class LoadList {
     }
 
     /**
+     * True when the module has neither a root {@code load_list.txt} nor a {@code source/load_list.txt}: a
+     * source-less module, which the engine accepts (its jar comes from per-jar classes, not from {@code .magik} files).
+     */
+    public static boolean isSourceless(Path moduleDir) {
+        Path root = moduleDir.toAbsolutePath().normalize();
+        return !Files.isRegularFile(root.resolve(LIST_NAME))
+                && !Files.isRegularFile(root.resolve(SOURCE_DIR).resolve(LIST_NAME));
+    }
+
+    /**
      * Returns the absolute {@code .magik} files named by {@code <moduleDir>/load_list.txt}, in list order, descending
-     * into subdirectory lists.
+     * into subdirectory lists. A source-less module (see {@link #isSourceless(Path)}) has none.
      *
      * @throws LoadListException listing every missing file or nested list, or the missing top-level list
      * @throws IOException if a list file exists but cannot be read
@@ -48,6 +58,9 @@ public final class LoadList {
         Path root = moduleDir.toAbsolutePath().normalize();
         Path top = root.resolve(LIST_NAME);
         if (!Files.isRegularFile(top)) {
+            if (isSourceless(root)) {
+                return List.of();
+            }
             String hint = Files.isRegularFile(root.resolve(SOURCE_DIR).resolve(LIST_NAME))
                     ? " (source/load_list.txt exists, but the builder reads the list at the module root)"
                     : "";

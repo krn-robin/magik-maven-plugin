@@ -70,4 +70,10 @@ class ModuleJarsTest {
         Path jar = jar("bad.jar", "Manifest-Version: 1.0\nBundle-Name: ../evil\n");
         assertThrows(IllegalArgumentException.class, () -> ModuleJars.jarFileName(jar));
     }
+
+    @Test
+    void moduleNameIsBundleNameWithoutExtension() throws IOException {
+        Path jar = jar("majestik-bar-1.0.jar", "Manifest-Version: 1.0\nBundle-Name: bar\nMagik-Module: true\n");
+        assertEquals("bar", ModuleJars.moduleName(jar));
+    }
 }

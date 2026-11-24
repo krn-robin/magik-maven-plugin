@@ -99,7 +99,12 @@ public final class RuntimeAssembler {
                 + "\" " + MAIN_CLASS + " \"$@\"\n";
     }
 
-    private static void claim(Set<String> names, String name, Path source) {
+    /**
+     * Records {@code name} in {@code names}.
+     *
+     * @throws IllegalArgumentException when the name was already recorded (two jars would share a file name)
+     */
+    static void claim(Set<String> names, String name, Path source) {
         if (!names.add(name)) {
             throw new IllegalArgumentException("two runtime jars map to the same file name '" + name
                     + "' (" + source + "); rename one of the modules or remove the duplicate dependency");
@@ -119,7 +124,7 @@ public final class RuntimeAssembler {
         Files.copy(source, target, REPLACE_EXISTING);
     }
 
-    private static void deleteRecursively(Path dir) throws IOException {
+    static void deleteRecursively(Path dir) throws IOException {
         if (!Files.exists(dir, LinkOption.NOFOLLOW_LINKS)) {
             return;
         }

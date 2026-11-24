@@ -5,11 +5,14 @@ description: Accepted — compile needs only the module's own sources, so the fo
 tags: [decision, engine, dependencies, classpath, runtime]
 timestamp: 2026-11-21T21:00:00+01:00
 status: accepted
+amended_by: 0014-compile-with-dependency-jars.md
 supersedes: 0008-prebuilt-dependency-compilation.md
 resource: ../reports/2026-11-21-dependency-loading-spike.md
 ---
 
 # 0012 Classpath module loading and the compile classpath
+
+> Point 2 of the decision, the compile classpath, is replaced by [0014](0014-compile-with-dependency-jars.md).
 
 ## Context
 

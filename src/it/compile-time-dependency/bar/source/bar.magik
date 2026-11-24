@@ -1,0 +1,12 @@
+#% text_encoding = iso8859_1
+_package user
+
+_pragma(classify_level=advanced)
+sw:def_slotted_exemplar(:ctd_bar, {}, {})
+$
+
+_pragma(classify_level=advanced)
+_method ctd_bar.new()
+  >> _clone
+_endmethod
+$

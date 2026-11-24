@@ -1,0 +1,13 @@
+foo	1
+
+description
+	Compile-time dependency IT consumer module (per-jar). Defines a method on bar's exemplar.
+end
+
+requires
+	bar
+end
+
+ships_in_fat_jar
+	false
+end

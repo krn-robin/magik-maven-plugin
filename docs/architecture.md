@@ -1,9 +1,9 @@
 ---
 type: Reference
 title: Architecture
-description: How magik-maven-plugin turns one SW Magik module into a Majestik jar — lifecycle, components, comp_root staging, the generated engine driver, dependency derivation, the classpath loading model, and the engine contract it relies on.
+description: How magik-maven-plugin turns one SW Magik module into a Majestik jar - lifecycle, components, the build data flow with its incremental stamp, comp_root staging, the generated engine driver, dependency derivation, the compile and runtime classpath models, and the engine contract it relies on.
 tags: [architecture, maven, engine]
-timestamp: 2026-11-21T21:20:00+01:00
+timestamp: 2026-11-24T12:00:00+01:00
 resource: ../src/main/java/com/keronic/majestik/maven
 ---
 
@@ -16,10 +16,13 @@ resource: ../src/main/java/com/keronic/majestik/maven
    │  dependencies <type>magik-module</type>   │  module.def  load_list.txt  source/  resources/
    ▼                                           ▼
  validate ── check-dependencies ── ModuleDef.parse(requires)  ⇄  pom Magik deps   (fail on drift)
- compile ─── compile ─┬─ EngineResolver  → majestik.jar + generic_builder.magik  (~/.m2, by engineVersion)
+ compile ─── compile ─┬─ LoadList        → fails early, listing every missing load-list entry
+                      ├─ EngineResolver  → majestik.jar + generic_builder.magik  (~/.m2, by engineVersion)
+                      ├─ BuildStamp      → up to date? skip the rest
                       ├─ CompRootStager  → target/magik/comp_root/<product>/product.def
                       │                                        /<product>/<group>/<module>/…
-                      ├─ DriverWriter    → target/magik/driver.magik
+                      ├─ engine-libs/    → majestik.jar + dependency jars (0014)
+                      ├─ DriverWriter    → target/magik/driver.magik  (+ load_module per dependency, 0014)
                       └─ EngineLauncher  → java -cp majestik.jar com.keronic.majestik.runtime.Main driver.magik
                                             ⇒ target/magik/libs/<jar_base>.jar   (+ MAJESTIK_BUILD_COMPLETE sentinel)
  package ─── package-module ── copy to target/${finalName}.jar, project.getArtifact().setFile(…)
@@ -27,19 +30,20 @@ resource: ../src/main/java/com/keronic/majestik/maven
 ```
 
 `mvn magik:sync-dependencies` (no lifecycle binding) rewrites the pom's Magik deps from `requires`.
-`mvn magik:assemble` (in progress) is a stopgap for running a built module with its dependencies; see
+`mvn magik:assemble` is a stopgap for running a built module with its dependencies; see
 [Dependencies at compile and run time](#dependencies-at-compile-and-run-time).
 
 ## Components (`com.keronic.majestik.maven`)
 
 | Package | Class | Responsibility |
 |---|---|---|
-| `mojo` | `CompileMojo` | Orchestrates staging, driver generation, the forked engine run, and output checks |
+| `mojo` | `CompileMojo` | Orchestrates the load-list check, the build stamp, staging, driver generation, the forked engine run and output checks |
+| `mojo` | `ToolchainJava` | Looks up the `java` of the build's JDK toolchain, if one is configured |
 | `mojo` | `PackageModuleMojo` | Sets the engine-written jar as the project's main artifact |
 | `mojo` | `CheckDependenciesMojo` | Fails on drift between `requires` and the pom's `magik-module` deps ([0004](decisions/0004-sync-goal-rewrites-pom.md)) |
 | `mojo` | `SyncDependenciesMojo` | Rewrites the pom's `magik-module` deps, keeping formatting |
 | `mojo` | `AbstractDependencyMojo` | Shared parameters and logic for the two dependency goals: derives wanted deps from `requires`, compares with the pom |
-| `mojo` | `AssembleMojo` | (in progress) Copies `majestik.jar` and module jars into `target/magik-runtime/` with a `run.sh` ([0012](decisions/0012-classpath-module-loading.md), stopgap) |
+| `mojo` | `AssembleMojo` | Copies `majestik.jar` and module jars into `target/magik-runtime/` with a `run.sh` ([0012](decisions/0012-classpath-module-loading.md), stopgap) |
 | `moduledef` | `ModuleDef` | Java parser for the `module.def` subset: header (name, version), `requires`, `defines_jar`, `ships_in_fat_jar`, other sections kept raw |
 | `deps` | `ModuleCoordinates` | module name → GAV mapping: engine-provided (skipped), explicit mappings, default groupId ([0003](decisions/0003-module-def-source-of-truth.md)) |
 | `deps` | `Coordinate` | groupId, artifactId and optional version of one dependency |
@@ -50,10 +54,46 @@ resource: ../src/main/java/com/keronic/majestik/maven
 | `engine` | `EngineArtifacts` | Record of a resolved release: version, `majestik.jar` path, builder path |
 | `engine` | `EngineModules` | Reads the engine-provided module names from `module_manifest.txt` inside `majestik.jar` ([0003](decisions/0003-module-def-source-of-truth.md)) |
 | `engine` | `EngineResolutionException` | Engine release cannot be resolved or extracted. The message points to `scripts/install-engine-release.sh` |
+| `engine` | `LoadList` | Checks `load_list.txt` before the engine starts: every entry, subdirectory list and cycle, reported with its line number |
+| `engine` | `BuildStamp` | Fingerprint of the compile inputs, stored as `target/magik/build.stamp`; a match skips the fork ([incremental build](#incremental-build)) |
+| `engine` | `JavaSelector` | Chooses the `java` that forks the engine: `magik.java`, else the JDK toolchain, else the JVM running Maven |
 | `engine` | `CompRootStager` | Builds the fake comp_root the engine's discovery expects |
 | `engine` | `DriverWriter` | Renders the `.magik` driver from `driver.magik.tmpl` |
-| `engine` | `EngineLauncher` | Forks the JVM (the one running the plugin), streams output into the log, checks exit code and sentinel ([0010](decisions/0010-forked-jvm-driver.md)) |
+| `engine` | `EngineLauncher` | Forks the chosen JVM, streams output into the log, checks exit code and sentinel ([0010](decisions/0010-forked-jvm-driver.md)) |
 | `engine` | `EngineFailureException` | The forked engine exited non-zero or did not print the completion sentinel |
+| `engine` | `ModuleJars` | Names a module jar by its `Bundle-Name` manifest entry, the name `load_module` looks for (`<name>.jar`) |
+| `engine` | `EngineLibs` | Recreates `target/magik/engine-libs/` with copies of `majestik.jar` and the dependency jars for the engine fork ([0014](decisions/0014-compile-with-dependency-jars.md)) |
+| `engine` | `RuntimeAssembler` | Lays out a runnable directory: `majestik.jar`, module jars and a `run.sh` ([0012](decisions/0012-classpath-module-loading.md), stopgap) |
+
+## Build data flow
+
+`magik:compile`, in order (`CompileMojo.compile`):
+
+1. **Validate the load list.** `LoadList` reads `<module>/load_list.txt` and fails with every missing entry before
+   the engine starts. The builder reads the list at the module root, so `source/` is not the root list.
+2. **Resolve the engine.** `EngineResolver` gives `majestik.jar` and `generic_builder.magik` for `engineVersion`.
+3. **Stamp check.** `BuildStamp` is computed over the inputs. If `build.stamp` matches and the module jar exists,
+   the build stops here with "up to date". `-Dmagik.force=true` skips this check. A failed build deletes the stamp.
+4. **Stage.** `CompRootStager` copies the module into `target/magik/comp_root/`.
+5. **Engine classpath ([0014](decisions/0014-compile-with-dependency-jars.md)).** `majestik.jar` and the
+   resolved `magik-module` dependency jars, transitively, are copied into `target/magik/engine-libs/`, each named by
+   its `Bundle-Name` (`EngineLibs`). The fork's classpath is those copies.
+6. **Driver.** `DriverWriter` renders `driver.magik`. With 0014 it also calls `load_module` for each dependency
+   before `build_one`.
+7. **Fork.** `JavaSelector` picks the `java`: `magik.java`, then the JDK toolchain, then `java.home`. The engine
+   runs with `-cp` on the libs above, `-Dmagik.debug.throw=true` when `magik.debug` is set, and any `magik.jvmArgs`.
+8. **Check.** Exit code 0, the `MAJESTIK_BUILD_COMPLETE` sentinel and `libs/<jar_base>.jar` must all be present.
+9. **Stamp.** On success, `BuildStamp.write` stores the new fingerprint, and the module jar path is set as the
+   `magik.moduleJar` context value for `package-module`.
+
+### Incremental build
+
+The stamp (`target/magik/build.stamp`) is a SHA-256 over: the files the stager would copy (relative path and content,
+with the same exclusions as `CompRootStager`), `product.def`, the builder, and the settings `engine`, `plugin`,
+`product`, `group` and `jvmArgs`. Paths are sorted, so the result does not depend on the walk order. The
+`work` directory itself is never part of the fingerprint. Under 0014, dependency jar hashes are added.
+
+Overrides: `-Dmagik.force=true` ignores the stamp; `-Dmagik.skip=true` skips the goal entirely.
 
 ## comp_root staging
 
@@ -98,6 +138,7 @@ $
 The template lives in `src/main/resources/com/keronic/majestik/maven/engine/driver.magik.tmpl`.
 Paths are escaped for Magik string literals. The driver's shape is fixed by the engine's
 `generic_builder` contract; changing it means changing this template and `CompileMojo`.
+Under 0014 the template gains one `load_module` call per dependency, placed before `build_one`.
 
 ## Output checks
 
@@ -113,11 +154,14 @@ A module with `ships_in_fat_jar` not `false` is rejected up front (the engine's 
 
 ## Dependencies at compile and run time
 
-Decided in [0012](decisions/0012-classpath-module-loading.md).
+Decided in [0012](decisions/0012-classpath-module-loading.md), amended for compile by
+[0014](decisions/0014-compile-with-dependency-jars.md).
 
-- **Compile:** the forked engine runs with `majestik.jar` alone on the classpath. The builder compiles a
-  module from its own sources. Dependency jars are not needed, as the spike showed for source-only
-  `requires`. Compile-time-needed dependencies (macros, constants) are untested.
+- **Compile:** the forked engine needs `majestik.jar` plus the dependency jars. Source-only `requires` need
+  nothing more, but a dependency used at compile time does (the spike's case b: a method on a dependency's
+  exemplar fails with `parser_error` without it). 0014 puts the dependency jars on the classpath and loads
+  each one with `load_module` before the build. Implemented; covered by the
+  `compile-time-dependency` IT.
 - **Engine-provided modules:** the 15 modules inside `majestik.jar` (listed in its `module_manifest.txt`,
   read by `EngineModules`) map to no dependency. They are always present.
 - **Run:** a per-jar dependency is loaded by `load_module`, which today finds the jar only beside the running
@@ -134,8 +178,11 @@ Decided in [0012](decisions/0012-classpath-module-loading.md).
 | `majestik:generic_builder.new(comp_root, libs)` / `build_one(name)` | `classify_level=advanced` | the module record answers `[:name]`, `[:entries]` |
 | `module_manifest.txt` inside `majestik.jar` | convention (jar format) | first tab-separated column is the module name; 15 rows in the current release |
 | comp_root layout + product.def requirement | internal | covered by our integration tests |
-| `sw_module_manager.load_module` finds jars beside the running `majestik.jar` only | engine defect, fix in progress | see [0012](decisions/0012-classpath-module-loading.md) |
+| `generic_builder` load-list grammar | documented in the engine | the root list resolves entries relative to its own directory, not `source/`; `LoadList` follows this. The builder's comment says otherwise: candidate engine doc fix |
+| `sw_module_manager.load_module` finds jars beside the running `majestik.jar` only | engine defect, engine task 14380 drafted | see [0012](decisions/0012-classpath-module-loading.md) |
+| `load_module` registration reads `module_manifest.txt` from classpath jars | observed (compile-time spike) | a dependency jar must be on `-cp` to be registered; see [0014](decisions/0014-compile-with-dependency-jars.md) |
 | `MAJESTIK_BUILD_COMPLETE` sentinel | convention (compat `build.sh`) | we print it ourselves in the driver |
 
 The internal rows are candidates for supported engine entry points. The spike recorded the evidence in
-[the report](reports/2026-11-21-dependency-loading-spike.md).
+[the dependency-loading report](reports/2026-11-21-dependency-loading-spike.md) and
+[the compile-time report](reports/2026-11-21-compile-time-dependency-spike.md).

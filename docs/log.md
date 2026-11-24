@@ -1,5 +1,27 @@
 # docs/ Update Log
 
+## 2026-11-24
+
+### Compile with dependency jars implemented
+
+- [decisions/0014-compile-with-dependency-jars.md](decisions/0014-compile-with-dependency-jars.md): status line now implemented and verified by the `compile-time-dependency` IT.
+- [plan.md](plan.md), [architecture.md](architecture.md): 0014 marked done; `EngineLibs` stages majestik.jar and dependency jars in `target/magik/engine-libs/`.
+
+### Compile with dependency jars, decision 0014
+
+- [decisions/0014-compile-with-dependency-jars.md](decisions/0014-compile-with-dependency-jars.md): new, accepted. Compile puts `majestik.jar` and the resolved dependency jars on the fork's classpath, and the driver calls `load_module` for each dependency before `build_one`; the build stamp includes the dependency jar hashes. Evidence: the [compile-time dependency spike](reports/2026-11-21-compile-time-dependency-spike.md). Implementation in progress, not verified by an IT.
+- [decisions/0012-classpath-module-loading.md](decisions/0012-classpath-module-loading.md): amended by 0014 (status stays `accepted`). Its compile classpath point is replaced; engine task 14380 and the `magik:assemble` stopgap stand.
+- [decisions/index.md](decisions/index.md): lists 0014 under Dependencies; 0012 noted as amended by 0014.
+
+### Architecture and plan after the code commit
+
+- [architecture.md](architecture.md): components table adds `LoadList`, `BuildStamp`, `JavaSelector`, `ToolchainJava`, `ModuleJars` and `RuntimeAssembler`; `AssembleMojo` is no longer "in progress". New build data flow section (load-list check, stamp, stage, engine classpath, driver, fork, check, stamp) and an incremental build section (`-Dmagik.force`, `-Dmagik.skip`). Compile classpath section follows 0014 and marks it in progress.
+- [plan.md](plan.md): status as of 2026-11-24. Phase 2 done (hello, module-dir, bad-load-list, fat-jar-rejected). Phase 3 done apart from compile with dependency jars (in progress, IT `compile-time-dependency` planned). Phase 4: incremental build and JDK/`magik.java` selection done; one fork per reactor and archetype still open. Known issues: the compile-time dependency item is resolved by the spike and 0014; the load-list grammar comment in `generic_builder` is a candidate engine doc fix.
+
+### Code commit accabac
+
+- Recorded from the commit: incremental compile with a `build.stamp`, JDK selection (`magik.java`, toolchain, `java.home`), load-list pre-check in `LoadList`, six new ITs (`module-dir`, `bad-load-list`, `fat-jar-rejected`, `sync-fixes-drift`, `external-dependency`, `incremental`), and the compile-time dependency spike and report.
+
 ## 2026-11-21
 
 ### magik:assemble, reactor ITs, install-plugin pin

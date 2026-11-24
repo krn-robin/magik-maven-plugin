@@ -5,6 +5,7 @@ _package user
 ## See docs/architecture.md#the-driver.
 _block
 	majestik:runtime_driver.run("${builderPath}")
+${preloads}
 	_local builder << majestik:generic_builder.new("${compRoot}", "${libsDir}")
 	_local m << builder.build_one("${moduleName}")
 	_if m _isnt _unset

@@ -1,0 +1,9 @@
+bar	1
+
+description
+	Compile-time dependency IT module (per-jar). Exports the ctd_bar exemplar that foo extends at build time.
+end
+
+ships_in_fat_jar
+	false
+end
