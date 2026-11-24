@@ -19,6 +19,7 @@ import com.keronic.majestik.maven.engine.EngineArtifacts;
 import com.keronic.majestik.maven.engine.EngineModules;
 import com.keronic.majestik.maven.engine.EngineResolutionException;
 import com.keronic.majestik.maven.engine.EngineResolver;
+import com.keronic.majestik.maven.engine.MunitRelease;
 import com.keronic.majestik.maven.moduledef.ModuleDef;
 
 import org.apache.maven.plugin.AbstractMojo;
@@ -95,7 +96,11 @@ public abstract class AbstractDependencyMojo extends AbstractMojo {
         EngineArtifacts engine = resolveEngine();
         Set<String> provided;
         try {
-            provided = union(EngineModules.providedModules(engine.majestikJar()), additionalProvidedModules);
+            // A *_test project requires munit_base, which the engine release's munit jar provides (MunitRelease).
+            List<String> munit = MunitRelease.TEST_PACKAGING.equals(project.getPackaging())
+                    ? List.of(MunitRelease.PROVIDED_MODULE) : null;
+            provided = union(union(EngineModules.providedModules(engine.majestikJar()), additionalProvidedModules),
+                    munit);
         } catch (IOException e) {
             throw new MojoExecutionException("cannot read provided modules from " + engine.majestikJar(), e);
         }

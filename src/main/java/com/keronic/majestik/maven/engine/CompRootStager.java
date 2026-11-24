@@ -62,7 +62,16 @@ public final class CompRootStager {
      */
     public static StagedModule stage(Path moduleDir, ModuleDef def, String product, String group, Path compRoot,
             Optional<Path> productDef) throws IOException {
-        validate(moduleDir, def, product, group);
+        return stage(moduleDir, def, product, group, compRoot, productDef, false);
+    }
+
+    /**
+     * As {@link #stage(Path, ModuleDef, String, String, Path, Optional)}. A {@code testModule} may end in {@code _test}:
+     * the test compile driver reads its sources from the group directory, so the builder's discovery skip does not apply.
+     */
+    public static StagedModule stage(Path moduleDir, ModuleDef def, String product, String group, Path compRoot,
+            Optional<Path> productDef, boolean testModule) throws IOException {
+        validate(moduleDir, def, product, group, testModule);
         Path src = moduleDir.toAbsolutePath().normalize();
         Path root = compRoot.toAbsolutePath().normalize();
 
@@ -83,7 +92,7 @@ public final class CompRootStager {
         return new StagedModule(root, dest, product, group, def.name());
     }
 
-    private static void validate(Path moduleDir, ModuleDef def, String product, String group) {
+    private static void validate(Path moduleDir, ModuleDef def, String product, String group, boolean testModule) {
         if (group == null || group.isBlank() || hasSeparator(group)) {
             throw new IllegalArgumentException("invalid group '" + group + "'");
         }
@@ -98,7 +107,7 @@ public final class CompRootStager {
         if (name.isBlank() || hasSeparator(name) || name.equals(".") || name.equals("..")) {
             throw new IllegalArgumentException("invalid module name '" + name + "'");
         }
-        if (name.endsWith("_test")) {
+        if (!testModule && name.endsWith("_test")) {
             throw new IllegalArgumentException("module '" + name
                     + "' ends in _test: generic_builder skips _test modules; rename it");
         }

@@ -87,4 +87,25 @@ class ModuleDefTest {
     void rejectsEmpty() {
         assertThrows(IllegalArgumentException.class, () -> ModuleDef.parse("# only a comment\n"));
     }
+
+    @Test
+    void testCasesComeFromTheArgsOfTheTestStanza() {
+        ModuleDef def = ModuleDef.parse("""
+                calc_test\t1
+
+                requires
+                \tcalc
+                \tmunit_base
+                end
+
+                test
+                \tname\tcalc_test
+                \tframework\tmunit
+                \targs\tcalc_test_case other_case
+                end
+                """);
+
+        assertEquals(List.of("calc_test_case", "other_case"), def.testCases());
+        assertTrue(ModuleDef.parse("calc\t1\n\nrequires\n\tbar\nend\n").testCases().isEmpty());
+    }
 }

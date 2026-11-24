@@ -1,0 +1,20 @@
+calc_test	1
+
+description
+	magik:test IT test module. Sibling <module>_test convention.
+end
+
+requires
+	calc
+	munit_base
+end
+
+test
+	name		calc_test
+	framework	munit
+	args		calc_test_case
+end
+
+ships_in_fat_jar
+	false
+end

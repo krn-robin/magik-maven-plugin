@@ -53,10 +53,21 @@ public final class EngineResolver {
      * The builder is re-extracted only when it is missing or older than the zip.
      */
     public EngineArtifacts resolve(String version, Path workDir) throws EngineResolutionException {
+        return resolve(version, workDir, false);
+    }
+
+    /**
+     * As {@link #resolve(String, Path)}; with {@code withMunit} also resolves the release's munit jar
+     * ({@code com.keronic.majestik:munit:<version>}, installed by scripts/install-engine-release.sh).
+     */
+    public EngineArtifacts resolve(String version, Path workDir, boolean withMunit) throws EngineResolutionException {
         Artifact jar = new DefaultArtifact(GROUP_ID, ARTIFACT_ID, "", "jar", version);
         Artifact zip = new DefaultArtifact(GROUP_ID, ARTIFACT_ID, BUILDER_CLASSIFIER, "zip", version);
         Path jarFile = resolveFile(jar, version);
         Path zipFile = resolveFile(zip, version);
+        Path munitFile = withMunit
+                ? resolveFile(new DefaultArtifact(GROUP_ID, MunitRelease.ARTIFACT_ID, "", "jar", version), version)
+                : null;
 
         Path destDir = workDir.resolve("engine").resolve(version);
         Path builder = destDir.resolve(BUILDER_ENTRY);
@@ -76,7 +87,7 @@ public final class EngineResolver {
         } catch (IOException e) {
             throw new EngineResolutionException("cannot extract engine " + version + " builder: " + e.getMessage(), e);
         }
-        return new EngineArtifacts(version, jarFile, builder);
+        return new EngineArtifacts(version, jarFile, builder, munitFile);
     }
 
     private Path resolveFile(Artifact artifact, String version) throws EngineResolutionException {

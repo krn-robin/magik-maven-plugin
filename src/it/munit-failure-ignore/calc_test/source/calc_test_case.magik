@@ -1,0 +1,23 @@
+#% text_encoding = iso8859_1
+_package user
+
+sw:def_slotted_exemplar(:calc_test_case, {}, @sw:test_case)
+$
+
+_pragma(classify_level=advanced)
+_method calc_test_case.test_add_passes()
+  _self.assert_equals(5, calc.new().add(2, 3), "2 + 3 is 5")
+_endmethod
+$
+
+_pragma(classify_level=advanced)
+_method calc_test_case.test_add_fails()
+  _self.assert_equals(6, calc.new().add(2, 3), "deliberately wrong expectation")
+_endmethod
+$
+
+_pragma(classify_level=advanced)
+_method calc_test_case.test_add_errors()
+  _self.assert_equals(1, calc.new().subtract(2, 1), "subtract is not defined")
+_endmethod
+$

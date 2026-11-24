@@ -39,6 +39,8 @@ import com.keronic.majestik.maven.engine.EngineLauncher;
 import com.keronic.majestik.maven.engine.EngineLauncher.LaunchResult;
 import com.keronic.majestik.maven.engine.EngineResolutionException;
 import com.keronic.majestik.maven.engine.EngineResolver;
+import com.keronic.majestik.maven.engine.MunitRelease;
+import com.keronic.majestik.maven.engine.TestDrivers;
 import com.keronic.majestik.maven.engine.LoadList;
 import com.keronic.majestik.maven.engine.LoadList.LoadListException;
 import com.keronic.majestik.maven.engine.JavaSelector;
@@ -208,15 +210,19 @@ public class CompileMojo extends AbstractMojo {
         BuildStamp.delete(work);
 
         Path compRoot = work.resolve("comp_root");
-        CompRootStager.stage(moduleDir, def, productName, group, compRoot, productDef);
+        CompRootStager.stage(moduleDir, def, productName, group, compRoot, productDef, isTestModule(def));
 
         Path libsDir = work.resolve("libs");
         Files.createDirectories(libsDir);
         Files.deleteIfExists(jar);
 
         List<Path> classpath = EngineLibs.stage(work.resolve("engine-libs"), engine.majestikJar(), dependencyJars);
-        Path driver = DriverWriter.write(work.resolve("driver.magik"), engine.builder(), compRoot,
-                libsDir, def.name(), preloadModules);
+        Path driver = isTestModule(def)
+                // generic_builder.build_one skips *_test modules, so their sources are compiled from the group directory
+                ? TestDrivers.writeCompile(work.resolve("driver.magik"), engine.builder(),
+                        compRoot.resolve(productName).resolve(group), libsDir, def.name(), def.jarBase(), preloadModules)
+                : DriverWriter.write(work.resolve("driver.magik"), engine.builder(), compRoot,
+                        libsDir, def.name(), preloadModules);
 
         Selection java = JavaSelector.select(javaExecutable,
                 () -> ToolchainJava.jdkJava(toolchainManager, session), EngineLauncher.defaultJava());
@@ -232,6 +238,14 @@ public class CompileMojo extends AbstractMojo {
         BuildStamp.write(work, stamp);
         project.setContextValue(MODULE_JAR_CONTEXT_KEY, jar.toString());
         getLog().info("Module jar: " + jar);
+    }
+
+    /**
+     * True for a sibling {@code <module>_test} module: the {@code _test} name, or the {@code magik-test} packaging.
+     * Such a module is compiled from its sources by the test compile driver and run by {@code magik:test}.
+     */
+    boolean isTestModule(ModuleDef def) {
+        return def.name().endsWith("_test") || MunitRelease.TEST_PACKAGING.equals(project.getPackaging());
     }
 
     /** The magik-module artifacts of the project's compile, runtime and provided classpath, transitive ones included. */

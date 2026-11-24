@@ -3,7 +3,7 @@ type: Plan
 title: Plan
 description: Phased delivery of magik-maven-plugin - dependency-loading spike, single-module compile, integration tests, dependency sync and check, reactor polish, then tests - with status per phase and known follow-ups.
 tags: [plan, roadmap]
-timestamp: 2026-11-24T12:00:00+01:00
+timestamp: 2026-11-24T17:00:00+01:00
 resource: ../pom.xml
 ---
 
@@ -11,8 +11,9 @@ resource: ../pom.xml
 
 Each phase ends green (`mvn verify`, plus ITs from phase 2) with docs and [log.md](log.md) updated.
 
-Status as of 2026-11-24: phases 0–3 done apart from the follow-ups below. Phase 4 partly done. Compile with
-dependency jars ([0014](decisions/0014-compile-with-dependency-jars.md)) is done. 134 unit tests and 10 ITs green.
+Status as of 2026-11-24 (commit 6f53498): phases 0–3 done apart from the follow-ups below. Phase 4 partly done;
+`generate-poms` is done. Compile with dependency jars ([0014](decisions/0014-compile-with-dependency-jars.md)) is done.
+Phase 5, `magik:test`, is done. 167 unit tests and 15 ITs green.
 
 ## Phase 0: Spike and engine prerequisites (done)
 
@@ -68,8 +69,30 @@ Goal: `mvn install` on a module with no Magik dependencies produces a jar that r
   builder, the engine and plugin versions and the JVM arguments; `-Dmagik.force=true` overrides it. IT `incremental`.
 - Done: JDK toolchain and `magik.java` selection (`magik.java`, then the toolchain, then `java.home`), `magik.skip`,
   `magik.jvmArgs`, `magik.debug` (`-Dmagik.debug.throw=true`).
-- Optional: one fork per reactor (mirror `build_separate_jars`).
-- An archetype or `generate-poms` goal for converting an existing SW product.
+- Done: `magik:generate-poms` converts an existing SW product into a reactor: product aggregator plus one pom per
+  module, concrete dependency versions from `requires`, skips `*_test` modules and nested products (IT `generate-poms`,
+  [architecture](architecture.md#converting-an-existing-product)). An archetype is not needed for now.
+- Deferred: one fork per reactor (mirror `build_separate_jars`), per [0017](decisions/0017-fork-batching-deferred.md).
+  Measure it on one real product module first.
+- Planned: opt-in fast-start JVM options for the engine fork (AppCDS, `-XX:TieredStopAtLevel=1`, SerialGC), about
+  0.4 s per fork. Validate C1 on a large module before recommending it ([0017](decisions/0017-fork-batching-deferred.md)).
+
+## Phase 5: magik:test (done)
+
+Decided on 2026-11-24: tests live in a sibling `<module>_test` project ([0015](decisions/0015-tests-in-sibling-project.md),
+amends [0007](decisions/0007-tests-deferred.md)).
+
+- Done: the `magik-test` packaging, the test-compile driver and `magik:test` as set out in
+  [0016](decisions/0016-magik-test-packaging.md) (proposed). Results go to `target/surefire-reports/TEST-<module>.xml`,
+  and the build fails on failures, errors, a non-zero exit or a missing summary.
+- Evidence: the [munit spike](reports/2026-11-24-munit-test-spike.md).
+- ITs: `munit-tests` (2 passing), `munit-failing` (1 fail + 1 error → build fails, XML checked), `munit-failure-ignore`.
+- Design points: the test module.def keeps `requires munit_base`, treated as provided for `magik-test` projects (the
+  munit jar has no `module_manifest.txt`); test classes come from the `args` of the `test` stanza; the transient
+  prefix is read from each jar's `compiledBootstrap.list`; `skipTests`/`maven.test.skip` skip running, not compiling.
+- Unverified: multi-line failure messages (only single-line details were exercised); per-test timing (Surefire
+  `time` is 0); behaviour in a real Smallworld session.
+- The engine gaps below are worked around in the plugin.
 
 ## Known issues / follow-ups
 
@@ -106,9 +129,29 @@ Engine:
   to the module root's `load_list.txt` directory, as `LoadList` checks them. Candidate engine doc fix in the
   `generic_builder` Grammar comment.
 
+## Engine gaps (candidate tasks, not filed)
+
+Found by the munit spike ([report](reports/2026-11-24-munit-test-spike.md)). None of these is filed as an engine task.
+
+- `generic_builder.build_one` exits 0 for an unknown module, such as a `*_test` module. It should fail loudly.
+- `write_bare_jvm` writes no `module_manifest.txt` row for `*_test` jars, so `load_module` cannot load a test jar.
+- `Main` does not run the munit transients of a `-cp` jar. A call such as `munit.run_bootstrap()` would replace the
+  `run_transients` prefix.
+- `munit_xml_base` ships only as source. It should be in `munit-1.jar` or its own jar, and its load noise should stay off stdout.
+- munit has no documented listener base class. The ten-message `mtest_result` contract is undocumented, and the
+  `test_listener_interface` mixin is not in `munit-1.jar`.
+- No supported way to enumerate a module's test classes from its `test` stanza.
+
+From earlier work:
+
+- `generic_builder`'s Grammar comment says root `load_list` entries resolve relative to `source/`. They resolve relative
+  to the module root's directory, as `LoadList` checks. Candidate doc fix.
+- Draft task 14380 (filed as a draft in `~/src/majestik/tasks/tasks/`, uncommitted): `load_module` finds per-jar modules
+  on the classpath, not only beside `majestik.jar`. See [0012](decisions/0012-classpath-module-loading.md).
+
 ## Later
 
-- `magik:test` with munit ([0007](decisions/0007-tests-deferred.md)).
 - A runnable distribution or `exec` goal, if `magik:assemble` is kept.
-- Engine publishes to a Maven repository as part of `engine-release.sh`
-  ([0013](decisions/0013-engine-version-scheme.md)).
+- Keep engine publishing on the list: engine releases go to a Maven repository as part of `engine-release.sh`
+  ([0013](decisions/0013-engine-version-scheme.md)). Until then `install-engine-release.sh` installs them, including
+  the `munit` artifact that `magik:test` needs ([0016](decisions/0016-magik-test-packaging.md)).

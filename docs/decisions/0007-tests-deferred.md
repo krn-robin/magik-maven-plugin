@@ -5,8 +5,11 @@ description: Version 1 delivers compile, package and dependency sync/check only;
 tags: [decision, scope, testing]
 timestamp: 2026-11-21T18:00:00+01:00
 status: accepted
+amended_by: 0015-tests-in-sibling-project.md
 resource: ../plan.md
 ---
+
+> Amended by [0015 Magik tests in a sibling project](0015-tests-in-sibling-project.md): tests live in a sibling `<module>_test` project.
 
 # 0007 Tests deferred
 

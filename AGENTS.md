@@ -3,7 +3,7 @@ type: Reference
 title: magik-maven-plugin AGENTS.md
 description: Identity, build, layout and working rules for the Maven plugin that compiles Smallworld-style Magik modules to Majestik jars using the Majestik engine.
 tags: [maven, plugin, majestik, agents]
-timestamp: 2026-11-21T21:30:00+01:00
+timestamp: 2026-11-24T17:00:00+01:00
 resource: pom.xml
 ---
 
@@ -36,10 +36,12 @@ Running the engine directly (useful while you work on the spike):
 ```
 pom.xml                                   plugin build (packaging maven-plugin)
 src/main/java/com/keronic/majestik/maven/
-  mojo/        goals: compile, package-module, check-dependencies, sync-dependencies
+  mojo/        goals: compile, package-module, check-dependencies, sync-dependencies, generate-poms
   moduledef/   Java parser for module.def (header, requires, sections)
   engine/      engine resolution, comp_root staging, driver generation, forked JVM launch
+  generate/    product scan and pom templates for generate-poms
 src/main/resources/META-INF/plexus/components.xml   `magik-module` packaging + lifecycle
+src/main/resources-filtered/                        values filtered at build time (defaults.properties: engine and plugin version)
 src/test/java/                            unit tests (JUnit 5)
 src/it/                                   invoker integration-test projects (sample SW modules)
 docs/                                     OKF bundle: decisions, architecture, plan

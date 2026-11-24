@@ -5,6 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -79,6 +80,21 @@ public record ModuleDef(String name, String version, Map<String, List<String>> s
     /** Module names from {@code requires}; the first token of each line (a version may follow). */
     public List<String> requires() {
         return section("requires").stream().map(l -> l.split("\\s+")[0]).toList();
+    }
+
+    /**
+     * Test case classes named by the {@code test} stanza: every value of its {@code args} lines (munit's
+     * {@code args <test_case>}, see ~/src/munit/munit/modules/magik_mock_test/module.def). Empty when there is no stanza.
+     */
+    public List<String> testCases() {
+        List<String> out = new ArrayList<>();
+        for (String line : section("test")) {
+            String[] fields = line.split("\\s+");
+            if (fields.length >= 2 && fields[0].equals("args")) {
+                out.addAll(Arrays.asList(fields).subList(1, fields.length));
+            }
+        }
+        return List.copyOf(out);
     }
 
     /** Output jar base name: first token of {@code defines_jar}, else the module name. */

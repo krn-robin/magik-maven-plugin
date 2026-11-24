@@ -1,9 +1,9 @@
 ---
 type: Reference
 title: Architecture
-description: How magik-maven-plugin turns one SW Magik module into a Majestik jar - lifecycle, components, the build data flow with its incremental stamp, comp_root staging, the generated engine driver, dependency derivation, the compile and runtime classpath models, and the engine contract it relies on.
-tags: [architecture, maven, engine]
-timestamp: 2026-11-24T12:00:00+01:00
+description: How magik-maven-plugin turns one SW Magik module into a Majestik jar - lifecycle, components, the build data flow with its incremental stamp, comp_root staging, the generated engine driver, dependency derivation, the compile and runtime classpath models, converting an existing product, the in-progress test packaging, and the engine contract it relies on.
+tags: [architecture, maven, engine, generate-poms, testing]
+timestamp: 2026-11-24T17:00:00+01:00
 resource: ../src/main/java/com/keronic/majestik/maven
 ---
 
@@ -44,6 +44,7 @@ resource: ../src/main/java/com/keronic/majestik/maven
 | `mojo` | `SyncDependenciesMojo` | Rewrites the pom's `magik-module` deps, keeping formatting |
 | `mojo` | `AbstractDependencyMojo` | Shared parameters and logic for the two dependency goals: derives wanted deps from `requires`, compares with the pom |
 | `mojo` | `AssembleMojo` | Copies `majestik.jar` and module jars into `target/magik-runtime/` with a `run.sh` ([0012](decisions/0012-classpath-module-loading.md), stopgap) |
+| `mojo` | `GeneratePomsMojo` | `magik:generate-poms`, runs without a project: writes the product aggregator pom and one pom per module from module.def `requires` ([0001](decisions/0001-one-pom-per-module.md), [0003](decisions/0003-module-def-source-of-truth.md)). Never edits module.def; keeps existing poms unless `magik.overwrite` ([converting a product](#converting-an-existing-product)) |
 | `moduledef` | `ModuleDef` | Java parser for the `module.def` subset: header (name, version), `requires`, `defines_jar`, `ships_in_fat_jar`, other sections kept raw |
 | `deps` | `ModuleCoordinates` | module name → GAV mapping: engine-provided (skipped), explicit mappings, default groupId ([0003](decisions/0003-module-def-source-of-truth.md)) |
 | `deps` | `Coordinate` | groupId, artifactId and optional version of one dependency |
@@ -64,6 +65,9 @@ resource: ../src/main/java/com/keronic/majestik/maven
 | `engine` | `ModuleJars` | Names a module jar by its `Bundle-Name` manifest entry, the name `load_module` looks for (`<name>.jar`) |
 | `engine` | `EngineLibs` | Recreates `target/magik/engine-libs/` with copies of `majestik.jar` and the dependency jars for the engine fork ([0014](decisions/0014-compile-with-dependency-jars.md)) |
 | `engine` | `RuntimeAssembler` | Lays out a runnable directory: `majestik.jar`, module jars and a `run.sh` ([0012](decisions/0012-classpath-module-loading.md), stopgap) |
+| `generate` | `ProductScanner` | Walks a product tree the way `generic_builder` does (`<group>/<module>/module.def` under a `product.def`). Skips the `build` and `test` groups, nested products and `*_test` modules, each with a reason; rejects duplicate module names |
+| `generate` | `PomTemplates` | Plain-text pom templates for the product aggregator and the module poms, values XML-escaped. Module dependencies are added afterwards by `PomDependencyEditor` |
+| root | `PluginDefaults` | Engine and plugin version baked in at build time from `src/main/resources-filtered/com/keronic/majestik/maven/defaults.properties` (filtered by the pom). Used when no project sets `majestik.engine.version`, and by goals that run without a project |
 
 ## Build data flow
 
@@ -168,6 +172,47 @@ Decided in [0012](decisions/0012-classpath-module-loading.md), amended for compi
   `majestik.jar`. Until the engine task lands (classpath lookup, loud failure on a missing jar),
   `magik:assemble` copies `majestik.jar` and module jars into `target/magik-runtime/` with a `run.sh`.
   Run with `java -cp majestik.jar:<module jars> com.keronic.majestik.runtime.Main`.
+
+## Converting an existing product
+
+`magik:generate-poms` turns a Smallworld product tree into a Maven reactor ([0001](decisions/0001-one-pom-per-module.md)).
+It runs without a project:
+
+```sh
+mvn com.keronic.majestik:magik-maven-plugin:<v>:generate-poms \
+  -Dmagik.productDirectory=/path/to/product -Dmagik.groupId=com.example.sw
+```
+
+- **Aggregator.** `pom.xml` at the product root: packaging `pom`, a `majestik.engine.version` property every module
+  inherits, the module list, and this plugin as an extension.
+- **Modules.** One `pom.xml` per module at `<group>/<module>/`, packaging `magik-module`. Its Magik dependencies come
+  from `requires` in module.def ([0003](decisions/0003-module-def-source-of-truth.md)), written with concrete versions,
+  because check-dependencies compares resolved versions.
+- **Skipped.** Groups named `build` or `test`, nested products (a group with its own `product.def`) and `*_test`
+  modules. Each skip is logged with its reason; test modules belong in the sibling test project ([0015](decisions/0015-tests-in-sibling-project.md)).
+- **module.def is not edited.** A module without `ships_in_fat_jar false` gets a warning with the lines to add by hand.
+- **Existing poms are kept.** `-Dmagik.overwrite=true` replaces them.
+- **Other switches.** `-Dmagik.version` (default `1.0.0-SNAPSHOT`) and `-Dmagik.engineVersion`. The plugin
+  configuration takes `moduleMappings` and `additionalProvidedModules`, as the dependency goals do.
+
+Covered by the `generate-poms` IT. No archetype is planned for now; this goal covers the conversion case.
+
+## Testing (0015/0016)
+
+Implemented (`TestMojo`, `TestDrivers`, `TestResults`, `SurefireReport`, `CompiledBootstrap`, `MunitRelease`). With [0015](decisions/0015-tests-in-sibling-project.md) decided on 2026-11-24 and
+[0016](decisions/0016-magik-test-packaging.md) proposed (implemented, awaiting confirmation):
+
+- Tests live in a sibling `<module>_test` project, packaging `magik-test`.
+- The test module is compiled through `generic_builder.module_source_files` and `magik_compiler`, not `build_one`,
+  which skips `*_test` modules.
+- munit comes from the engine release artifact `com.keronic.majestik:munit`, at the engine version of `majestik.jar`.
+- `magik:test` runs in the `test` phase. Its transients are started with `run_transients`. A listener shipped by the
+  plugin prints `RESULT` and `SUMMARY` lines, which are parsed into `target/surefire-reports/TEST-<module>.xml`.
+- The build fails on failures, errors, a non-zero exit or a missing summary. `skipTests` and
+  `maven.test.failure.ignore` are honoured.
+
+The evidence is in the [munit spike](reports/2026-11-24-munit-test-spike.md). The engine gaps it found are listed in
+[plan.md](plan.md#engine-gaps-candidate-tasks-not-filed).
 
 ## Engine contract (what we depend on)
 

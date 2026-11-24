@@ -23,9 +23,12 @@ waiting on evidence. `superseded` ones are kept for history and point to their r
 * [0005 Engine consumed as Maven artifacts](0005-engine-as-maven-artifact.md) - accepted; majestik.jar and the builder resolved by version.
 * [0009 Maven 3 plugin API, Java 25](0009-maven3-api-java25.md) - accepted.
 * [0010 Forked JVM with a generated driver](0010-forked-jvm-driver.md) - proposed (implemented, awaiting confirmation).
+* [0017 Batching engine forks is deferred](0017-fork-batching-deferred.md) - proposed; one fork per reactor waits for a real-product measurement, opt-in fast-start JVM options come first.
 * [0011 Plugin coordinates and goal prefix](0011-coordinates.md) - proposed (implemented, awaiting confirmation); `com.keronic.majestik:magik-maven-plugin`, prefix `magik`.
 * [0013 Engine version scheme and builder artifact](0013-engine-version-scheme.md) - proposed; version `YYYY.MM.DD.N` from the engine tag, installed by `scripts/install-engine-release.sh`.
 
 ## Scope
 
-* [0007 Tests deferred](0007-tests-deferred.md) - accepted; version 1 has no munit goal, but the lifecycle keeps a test slot.
+* [0007 Tests deferred](0007-tests-deferred.md) - accepted; amended by 0015. Version 1 has no munit goal, but the lifecycle keeps a test slot.
+* [0015 Magik tests in a sibling project](0015-tests-in-sibling-project.md) - accepted; tests live in a sibling `<module>_test` project (amends 0007).
+* [0016 Magik test packaging and magik:test](0016-magik-test-packaging.md) - proposed; `magik-test` packaging, munit from the engine release, Surefire XML results. Implemented and covered by ITs; design awaits confirmation.

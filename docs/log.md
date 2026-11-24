@@ -2,6 +2,29 @@
 
 ## 2026-11-24
 
+### magik:test implemented
+
+- [plan.md](plan.md): phase 5 done; ITs, design points and unverified items listed.
+- [architecture.md](architecture.md), [decisions/0016-magik-test-packaging.md](decisions/0016-magik-test-packaging.md), [decisions/index.md](decisions/index.md): magik:test implemented, 0016 still proposed.
+
+### magik:test decisions and fork batching, 0015 to 0017
+
+- [decisions/0015-tests-in-sibling-project.md](decisions/0015-tests-in-sibling-project.md): new, accepted. Magik tests live in a sibling `<module>_test` project, decided by the user on 2026-11-24, so test modules stay loadable in a real Smallworld session. Summarises the munit spike: `build_one` skips `*_test` modules, tests compile through `module_source_files`, munit transients are run by hand, test jars get no manifest row, and a plugin listener's `RESULT`/`SUMMARY` lines become Surefire XML. Evidence: the [munit spike](reports/2026-11-24-munit-test-spike.md).
+- [decisions/0007-tests-deferred.md](decisions/0007-tests-deferred.md): amended by 0015 (`amended_by` and a one-line note; status stays `accepted`). Its open point on test location is answered.
+- [decisions/0016-magik-test-packaging.md](decisions/0016-magik-test-packaging.md): new, proposed. `magik-test` packaging and its lifecycle (check-dependencies, test-compile driver, `magik:test` in the test phase, package, install/deploy 3.1.3); munit from the engine release artifact `com.keronic.majestik:munit`; results to `target/surefire-reports/TEST-<module>.xml`; failure rules; honours `skipTests` and `maven.test.failure.ignore`. Implementation in progress, not done and not verified by an IT.
+- [decisions/0017-fork-batching-deferred.md](decisions/0017-fork-batching-deferred.md): new, proposed. One fork per reactor is deferred until measured on a real product. The cheaper first step is opt-in fast-start JVM options (AppCDS, C1, SerialGC: about 0.4 s per fork), with C1 to be validated on a large module. Evidence: the [fork-overhead spike](reports/2026-11-24-fork-overhead-spike.md).
+- [decisions/index.md](decisions/index.md): lists 0015, 0016 and 0017; 0007 noted as amended by 0015.
+
+### generate-poms in architecture and plan
+
+- [architecture.md](architecture.md): components table adds `GeneratePomsMojo`, `ProductScanner`, `PomTemplates` and `PluginDefaults` (filtered `defaults.properties`). New sections "Converting an existing product" and "Testing (in progress, 0015/0016)". Timestamp bumped.
+- [plan.md](plan.md): status as of 2026-11-24 (commit 6f53498; 146 unit tests and 11 ITs green). Phase 4: `generate-poms` done, no archetype needed for now; one fork per reactor deferred per 0017; fast-start JVM options planned. New Phase 5, `magik:test`, marked in progress. Later keeps engine publishing. Timestamp bumped.
+- [AGENTS.md](../AGENTS.md): layout lists `generate-poms`, the `generate/` package and `src/main/resources-filtered/`. Timestamp bumped.
+
+### Engine gaps list
+
+- [plan.md](plan.md): new "Engine gaps (candidate tasks, not filed)" section. Six gaps from the munit spike (`build_one` exit code for unknown modules, no manifest row for `*_test` jars, no munit transients run for a `-cp` jar, `munit_xml_base` only as source, no documented listener base class, no test-class enumeration). From earlier work: the `generic_builder` Grammar comment on root `load_list` paths, and draft task 14380 (not filed).
+
 ### Compile with dependency jars implemented
 
 - [decisions/0014-compile-with-dependency-jars.md](decisions/0014-compile-with-dependency-jars.md): status line now implemented and verified by the `compile-time-dependency` IT.
