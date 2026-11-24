@@ -1,0 +1,12 @@
+incremental	1
+
+description
+	Invoker smoke module for the build stamp. Two invocations: the second must skip the engine fork.
+end
+
+requires
+end
+
+ships_in_fat_jar
+	false
+end

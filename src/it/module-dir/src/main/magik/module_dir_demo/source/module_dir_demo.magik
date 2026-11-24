@@ -1,0 +1,18 @@
+#% text_encoding = iso8859_1
+_package user
+
+_pragma(classify_level=advanced)
+sw:def_slotted_exemplar(:it_module_dir_demo, {}, {})
+$
+
+_pragma(classify_level=advanced)
+_method it_module_dir_demo.new()
+  >> _clone
+_endmethod
+$
+
+_pragma(classify_level=advanced)
+_method it_module_dir_demo.greet()
+  >> "hello from module_dir_demo"
+_endmethod
+$

@@ -6,20 +6,27 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
+import java.util.SortedMap;
+import java.util.TreeMap;
 
+import org.apache.maven.execution.MavenSession;
 import org.apache.maven.plugin.AbstractMojo;
 import org.apache.maven.plugin.MojoExecutionException;
+import org.apache.maven.plugin.MojoFailureException;
 import org.apache.maven.plugins.annotations.Component;
 import org.apache.maven.plugins.annotations.LifecyclePhase;
 import org.apache.maven.plugins.annotations.Mojo;
 import org.apache.maven.plugins.annotations.Parameter;
 import org.apache.maven.plugins.annotations.ResolutionScope;
 import org.apache.maven.project.MavenProject;
+import org.apache.maven.toolchain.ToolchainManager;
 import org.eclipse.aether.RepositorySystem;
 import org.eclipse.aether.RepositorySystemSession;
 import org.eclipse.aether.repository.RemoteRepository;
 
+import com.keronic.majestik.maven.engine.BuildStamp;
 import com.keronic.majestik.maven.engine.CompRootStager;
 import com.keronic.majestik.maven.engine.DriverWriter;
 import com.keronic.majestik.maven.engine.EngineArtifacts;
@@ -28,6 +35,10 @@ import com.keronic.majestik.maven.engine.EngineLauncher;
 import com.keronic.majestik.maven.engine.EngineLauncher.LaunchResult;
 import com.keronic.majestik.maven.engine.EngineResolutionException;
 import com.keronic.majestik.maven.engine.EngineResolver;
+import com.keronic.majestik.maven.engine.LoadList;
+import com.keronic.majestik.maven.engine.LoadList.LoadListException;
+import com.keronic.majestik.maven.engine.JavaSelector;
+import com.keronic.majestik.maven.engine.JavaSelector.Selection;
 import com.keronic.majestik.maven.moduledef.ModuleDef;
 
 /**
@@ -35,6 +46,7 @@ import com.keronic.majestik.maven.moduledef.ModuleDef;
  * engine's {@code generic_builder} in a forked JVM.
  *
  * <p>Steps (docs/architecture.md): resolve the engine, stage comp_root, write the driver, fork, check output.
+ * When the build stamp ({@link BuildStamp}) matches and the jar exists, the staging and the fork are skipped.
  */
 @Mojo(name = "compile", defaultPhase = LifecyclePhase.COMPILE,
         requiresDependencyResolution = ResolutionScope.COMPILE, threadSafe = true)
@@ -46,8 +58,14 @@ public class CompileMojo extends AbstractMojo {
     @Parameter(defaultValue = "${project}", readonly = true, required = true)
     private MavenProject project;
 
+    @Parameter(defaultValue = "${session}", readonly = true, required = true)
+    private MavenSession session;
+
     @Component
     private RepositorySystem repositorySystem;
+
+    @Component
+    private ToolchainManager toolchainManager;
 
     @Parameter(defaultValue = "${repositorySystemSession}", readonly = true, required = true)
     private RepositorySystemSession repositorySystemSession;
@@ -71,12 +89,27 @@ public class CompileMojo extends AbstractMojo {
     @Parameter(property = "magik.engineVersion", defaultValue = "${majestik.engine.version}")
     private String engineVersion;
 
-    /** Working directory for comp_root, the driver and the engine's output jar. */
+    /** Version of this plugin; part of the build stamp, so upgrading the plugin rebuilds. */
+    @Parameter(defaultValue = "${plugin.version}", readonly = true)
+    private String pluginVersion;
+
+    /** Working directory for comp_root, the driver, the build stamp and the engine's output jar. */
     @Parameter(defaultValue = "${project.build.directory}/magik", required = true)
     private File workDirectory;
 
     @Parameter(property = "magik.skip", defaultValue = "false")
     private boolean skip;
+
+    /** Compile even when the build stamp says the module is up to date. */
+    @Parameter(property = "magik.force", defaultValue = "false")
+    private boolean force;
+
+    /**
+     * {@code java} executable that forks the engine. Default: the JDK toolchain of the build, else the JVM
+     * running Maven.
+     */
+    @Parameter(property = "magik.java")
+    private String javaExecutable;
 
     /** Extra JVM arguments for the forked engine JVM, e.g. {@code -Xmx2g}. */
     @Parameter(property = "magik.jvmArgs")
@@ -87,13 +120,15 @@ public class CompileMojo extends AbstractMojo {
     private boolean debug;
 
     @Override
-    public void execute() throws MojoExecutionException {
+    public void execute() throws MojoExecutionException, MojoFailureException {
         if (skip) {
             getLog().info("Skipping Magik compile");
             return;
         }
         try {
             compile();
+        } catch (LoadListException e) {
+            throw new MojoFailureException(e.getMessage());
         } catch (EngineFailureException | EngineResolutionException | IOException
                 | IllegalArgumentException | IllegalStateException e) {
             throw new MojoExecutionException(e.getMessage(), e);
@@ -104,9 +139,10 @@ public class CompileMojo extends AbstractMojo {
     }
 
     private void compile() throws IOException, EngineResolutionException, EngineFailureException,
-            InterruptedException, MojoExecutionException {
+            InterruptedException, MojoExecutionException, LoadListException {
         Path moduleDir = moduleDirectory.toPath().toAbsolutePath().normalize();
         ModuleDef def = ModuleDef.read(moduleDir.resolve("module.def"));
+        LoadList.validate(moduleDir);
         Path work = workDirectory.toPath().toAbsolutePath().normalize();
 
         EngineArtifacts engine = new EngineResolver(repositorySystem, repositorySystemSession, remoteRepositories)
@@ -125,22 +161,43 @@ public class CompileMojo extends AbstractMojo {
                 productName = project.getArtifactId().replace('-', '_');
             }
         }
-        Path compRoot = work.resolve("comp_root");
-        CompRootStager.stage(moduleDir, def, productName, group, compRoot, productDef);
-
-        Path libsDir = work.resolve("libs");
-        Files.createDirectories(libsDir);
-        Path jar = libsDir.resolve(def.jarBase() + ".jar");
-        Files.deleteIfExists(jar);
-
-        Path driver = DriverWriter.write(work.resolve("driver.magik"), engine.builder(), compRoot, libsDir,
-                def.name());
 
         List<String> engineJvmArgs = new ArrayList<>(jvmArgs == null ? List.of() : jvmArgs);
         if (debug) {
             engineJvmArgs.add("-Dmagik.debug.throw=true");
         }
-        List<String> command = EngineLauncher.command(EngineLauncher.defaultJava(),
+
+        Path jar = work.resolve("libs").resolve(def.jarBase() + ".jar");
+        SortedMap<String, String> settings = new TreeMap<>();
+        settings.put("engine", engine.version());
+        settings.put("plugin", String.valueOf(pluginVersion));
+        settings.put("product", productName);
+        settings.put("group", String.valueOf(group));
+        settings.put("jvmArgs", String.join(" ", engineJvmArgs));
+        String stamp = BuildStamp.compute(moduleDir, work, engine.builder(), productDef, settings);
+
+        if (!force && stamp.equals(BuildStamp.read(work).orElse(null)) && Files.isRegularFile(jar)) {
+            getLog().info("Magik module '" + def.name() + "' is up to date");
+            project.setContextValue(MODULE_JAR_CONTEXT_KEY, jar.toString());
+            return;
+        }
+        // A failed build must not leave a stamp that still matches the old output.
+        BuildStamp.delete(work);
+
+        Path compRoot = work.resolve("comp_root");
+        CompRootStager.stage(moduleDir, def, productName, group, compRoot, productDef);
+
+        Path libsDir = work.resolve("libs");
+        Files.createDirectories(libsDir);
+        Files.deleteIfExists(jar);
+
+        Path driver = DriverWriter.write(work.resolve("driver.magik"), engine.builder(), compRoot,
+                libsDir, def.name());
+
+        Selection java = JavaSelector.select(javaExecutable,
+                () -> ToolchainJava.jdkJava(toolchainManager, session), EngineLauncher.defaultJava());
+        logJavaSelection(java);
+        List<String> command = EngineLauncher.command(Path.of(java.java()),
                 List.of(engine.majestikJar()), engineJvmArgs, driver);
         getLog().info("Compiling Magik module '" + def.name() + "' with engine " + engine.version());
         LaunchResult result = EngineLauncher.run(command, work, line -> getLog().info("[engine] " + line));
@@ -149,7 +206,16 @@ public class CompileMojo extends AbstractMojo {
         if (!Files.isRegularFile(jar)) {
             throw new MojoExecutionException("Engine did not produce the module jar " + jar);
         }
+        BuildStamp.write(work, stamp);
         project.setContextValue(MODULE_JAR_CONTEXT_KEY, jar.toString());
         getLog().info("Module jar: " + jar);
+    }
+
+    private void logJavaSelection(Selection java) {
+        getLog().debug("Engine java (" + java.source().name().toLowerCase(Locale.ROOT) + "): " + java.java());
+        if (java.source() != JavaSelector.Source.DEFAULT) {
+            getLog().info("Using " + java.source().name().toLowerCase(Locale.ROOT) + " java for the engine: "
+                    + java.java());
+        }
     }
 }

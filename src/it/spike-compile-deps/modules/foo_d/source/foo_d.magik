@@ -1,0 +1,7 @@
+#% text_encoding = iso8859_1
+_package spike_pkg
+
+# Case d: foo's file lives in bar's package spike_pkg and uses bar's package global.
+_pragma(classify_level=advanced)
+_global spike_foo_d_value << spike_pkg_answer + 1
+$

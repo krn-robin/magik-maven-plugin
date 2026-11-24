@@ -1,0 +1,12 @@
+not_staged	1
+
+description
+	Sibling of the module dir; must not be staged.
+end
+
+requires
+end
+
+ships_in_fat_jar
+	false
+end

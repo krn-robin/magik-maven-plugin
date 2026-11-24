@@ -146,7 +146,7 @@ public final class CompRootStager {
                     Files.createDirectories(dest);
                     return FileVisitResult.CONTINUE;
                 }
-                if (dir.equals(compRoot) || isDotName(dir) || isTopLevelTarget(src, dir)) {
+                if (dir.equals(compRoot) || isExcluded(src, dir, true)) {
                     return FileVisitResult.SKIP_SUBTREE;
                 }
                 return FileVisitResult.CONTINUE;
@@ -154,16 +154,32 @@ public final class CompRootStager {
 
             @Override
             public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
-                Path rel = src.relativize(file);
-                if (isDotName(file) || (rel.getNameCount() == 1 && isTopLevelExcluded(rel.toString()))) {
+                if (isExcluded(src, file, false)) {
                     return FileVisitResult.CONTINUE;
                 }
-                Path target = dest.resolve(rel);
+                Path target = dest.resolve(src.relativize(file));
                 Files.createDirectories(target.getParent());
                 Files.copy(file, target, REPLACE_EXISTING);
                 return FileVisitResult.CONTINUE;
             }
         });
+    }
+
+    /**
+     * Whether staging leaves out {@code path}, a file or directory inside the module directory {@code src}:
+     * dot-named entries, a top-level {@code target} directory, and top-level {@code pom.xml} and {@code build.log}
+     * files. Shared by {@link #stage} and {@link com.keronic.majestik.maven.engine.BuildStamp}, so the stamp only
+     * fingerprints what is actually staged. The comp_root directory itself is not covered here.
+     */
+    public static boolean isExcluded(Path src, Path path, boolean directory) {
+        if (isDotName(path)) {
+            return true;
+        }
+        if (directory) {
+            return isTopLevelTarget(src, path);
+        }
+        Path rel = src.relativize(path);
+        return rel.getNameCount() == 1 && isTopLevelExcluded(rel.toString());
     }
 
     private static boolean isTopLevelExcluded(String name) {

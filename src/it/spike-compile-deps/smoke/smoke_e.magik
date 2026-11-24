@@ -1,0 +1,12 @@
+#% text_encoding = iso8859_1
+_package user
+_block
+  sw:write("SMOKE load_module(:foo_e)=", sw:sw_module_manager.load_module(:foo_e))
+  _try _with cond
+    spike_foo_e.new().fail()
+    sw:write("SMOKE e_raised=NO")
+  _when error
+    sw:write("SMOKE e_raised=YES ", cond.name)
+  _endtry
+_endblock
+$

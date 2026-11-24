@@ -1,0 +1,9 @@
+#% text_encoding = iso8859_1
+_package user
+
+# Case b: foo defines a method on bar's exemplar spike_bar (must exist at load).
+_pragma(classify_level=advanced)
+_method spike_bar.extra()
+  >> "extra from foo_b"
+_endmethod
+$

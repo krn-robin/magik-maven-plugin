@@ -1,0 +1,13 @@
+extfoo	1
+
+description
+	Invoker IT: consumer of the externally installed module extbar.
+end
+
+requires
+	extbar
+end
+
+ships_in_fat_jar
+	false
+end

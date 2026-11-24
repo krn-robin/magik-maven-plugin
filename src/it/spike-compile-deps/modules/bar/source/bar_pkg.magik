@@ -1,0 +1,16 @@
+#% text_encoding = iso8859_1
+_package user
+
+# bar creates package spike_pkg with sw:package.new before its own _package section (a bare _package
+# unknown package fails at load with no_such_package; see report).
+_pragma(classify_level=advanced)
+_block
+  sw:package.new(:spike_pkg)
+_endblock
+$
+
+_package spike_pkg
+
+_pragma(classify_level=advanced)
+_global spike_pkg_answer << 99
+$

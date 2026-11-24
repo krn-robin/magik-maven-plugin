@@ -46,8 +46,10 @@ class RuntimeAssemblerTest {
         Path script = out.resolve("run.sh");
         String text = Files.readString(script);
         assertTrue(text.startsWith("#!/bin/sh\n"), text);
-        assertTrue(text.contains("java -cp \"$DIR/majestik.jar:$DIR/bar.jar:$DIR/lib/guava-33.jar\""), text);
-        assertTrue(text.contains("com.keronic.majestik.runtime.Main \"$@\""), text);
+        assertTrue(text.contains("if [ -n \"$JAVA_HOME\" ]; then\n  JAVA=\"$JAVA_HOME/bin/java\"\nelse\n  JAVA=java\nfi\n"),
+                text);
+        assertTrue(text.contains("exec \"$JAVA\" -cp \"$DIR/majestik.jar:$DIR/bar.jar:$DIR/lib/guava-33.jar\""
+                + " com.keronic.majestik.runtime.Main \"$@\"\n"), text);
         assertTrue(Files.getPosixFilePermissions(script).contains(PosixFilePermission.OWNER_EXECUTE));
         assertEquals("java -cp \"$DIR/majestik.jar:$DIR/bar.jar:$DIR/lib/guava-33.jar\""
                 + " com.keronic.majestik.runtime.Main \"$@\"", command);

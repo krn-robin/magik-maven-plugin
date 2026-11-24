@@ -1,0 +1,19 @@
+#% text_encoding = iso8859_1
+_package user
+
+# Case c: foo subclasses bar's exemplar spike_bar at load time (same form as spike 1).
+_pragma(classify_level=advanced)
+sw:def_slotted_exemplar(:spike_foo_c, {}, {@spike_bar})
+$
+
+_pragma(classify_level=advanced)
+_method spike_foo_c.new()
+  >> _clone
+_endmethod
+$
+
+_pragma(classify_level=advanced)
+_method spike_foo_c.greet()
+  >> "foo_c says: " + _self.hello()
+_endmethod
+$

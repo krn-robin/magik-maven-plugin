@@ -1,0 +1,23 @@
+#% text_encoding = iso8859_1
+_package user
+
+# Case a: bar's global constant used at load time (top level) and in a method.
+_pragma(classify_level=advanced)
+sw:def_slotted_exemplar(:spike_foo_a, {}, {})
+$
+
+_pragma(classify_level=advanced)
+_method spike_foo_a.new()
+  >> _clone
+_endmethod
+$
+
+_pragma(classify_level=advanced)
+_method spike_foo_a.answer()
+  >> spike_bar_answer + 1
+_endmethod
+$
+
+_pragma(classify_level=advanced)
+_global spike_foo_a_top << spike_bar_answer * 2
+$

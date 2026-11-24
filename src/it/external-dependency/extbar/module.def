@@ -1,0 +1,12 @@
+extbar	1
+
+description
+	Invoker IT: external dependency, installed to the local repository before extfoo is built.
+end
+
+requires
+end
+
+ships_in_fat_jar
+	false
+end

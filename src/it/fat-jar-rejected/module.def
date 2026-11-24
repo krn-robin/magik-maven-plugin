@@ -1,0 +1,12 @@
+fat_jar_rejected	1
+
+description
+	Invoker IT: ships_in_fat_jar true is not supported by this plugin. The build must fail.
+end
+
+requires
+end
+
+ships_in_fat_jar
+	true
+end

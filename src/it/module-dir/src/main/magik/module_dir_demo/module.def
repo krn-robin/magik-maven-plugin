@@ -1,0 +1,12 @@
+module_dir_demo	1
+
+description
+	Invoker IT: the module lives in src/main/magik/module_dir_demo, not in the project root.
+end
+
+requires
+end
+
+ships_in_fat_jar
+	false
+end

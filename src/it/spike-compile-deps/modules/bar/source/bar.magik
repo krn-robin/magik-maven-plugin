@@ -1,0 +1,32 @@
+#% text_encoding = iso8859_1
+_package user
+
+_pragma(classify_level=advanced)
+sw:def_slotted_exemplar(:spike_bar, {}, {})
+$
+
+_pragma(classify_level=advanced)
+_method spike_bar.new()
+  >> _clone
+_endmethod
+$
+
+_pragma(classify_level=advanced)
+_method spike_bar.hello()
+  >> "hello from bar"
+_endmethod
+$
+
+_pragma(classify_level=advanced)
+_global _constant spike_bar_answer << 42
+$
+
+_pragma(classify_level=advanced)
+_global spike_bar_proc << _proc()
+  >> "bar proc result"
+_endproc
+$
+
+_pragma(classify_level=advanced)
+sw:condition.define_condition(:spike_bar_condition, :error, "spike bar condition: @1")
+$

@@ -1,0 +1,13 @@
+foo_e	1
+
+description
+	Spike compile-deps consumer variant e. Requires bar; needs bar at compile time (see report).
+end
+
+requires
+	bar
+end
+
+ships_in_fat_jar
+	false
+end

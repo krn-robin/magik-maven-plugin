@@ -1,0 +1,8 @@
+#% text_encoding = iso8859_1
+_package user
+_block
+  sw:write("SMOKE load_module(:foo_d)=", sw:sw_module_manager.load_module(:foo_d))
+  # looked up at run time: a literal spike_pkg:... would be checked when this file compiles
+  sw:write("SMOKE d_value=", sw:package(:spike_pkg)[:spike_foo_d_value])
+_endblock
+$

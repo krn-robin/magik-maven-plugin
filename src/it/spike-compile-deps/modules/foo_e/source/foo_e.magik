@@ -1,0 +1,19 @@
+#% text_encoding = iso8859_1
+_package user
+
+# Case e: foo raises bar's condition spike_bar_condition.
+_pragma(classify_level=advanced)
+sw:def_slotted_exemplar(:spike_foo_e, {}, {})
+$
+
+_pragma(classify_level=advanced)
+_method spike_foo_e.new()
+  >> _clone
+_endmethod
+$
+
+_pragma(classify_level=advanced)
+_method spike_foo_e.fail()
+  sw:condition.raise(:spike_bar_condition, :string, "raised by foo_e")
+_endmethod
+$

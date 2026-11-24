@@ -1,0 +1,7 @@
+#% text_encoding = iso8859_1
+_package user
+_block
+  sw:write("SMOKE load_module(:foo_b)=", sw:sw_module_manager.load_module(:foo_b))
+  sw:write("SMOKE b_extra=", spike_bar.new().extra())
+_endblock
+$

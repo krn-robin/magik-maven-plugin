@@ -1,0 +1,12 @@
+bad_load_list	1
+
+description
+	Invoker IT: source/load_list.txt names a file that does not exist. The build must fail.
+end
+
+requires
+end
+
+ships_in_fat_jar
+	false
+end

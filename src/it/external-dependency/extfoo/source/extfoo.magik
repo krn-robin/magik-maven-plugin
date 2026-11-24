@@ -1,0 +1,19 @@
+#% text_encoding = iso8859_1
+_package user
+
+_pragma(classify_level=advanced)
+sw:def_slotted_exemplar(:it_extfoo, {}, {})
+$
+
+_pragma(classify_level=advanced)
+_method it_extfoo.new()
+  >> _clone
+_endmethod
+$
+
+# Computed through extbar's exemplar, so extbar must be loaded at run time.
+_pragma(classify_level=advanced)
+_method it_extfoo.answer()
+  >> it_extbar.new().value() * 6
+_endmethod
+$

@@ -1,0 +1,9 @@
+bar	1
+
+description
+	Spike compile-deps dependency. Exports spike_bar, spike_bar_answer (constant), spike_bar_proc, package spike_pkg and condition spike_bar_condition.
+end
+
+ships_in_fat_jar
+	false
+end
