@@ -1,0 +1,9 @@
+gen_skip_test	1
+
+description
+	Test module: generate-poms must skip it.
+end
+
+ships_in_fat_jar
+	false
+end

@@ -1,0 +1,9 @@
+calc	1
+
+description
+	Spike module for magik:test (per-jar). Exemplar with add(a, b).
+end
+
+ships_in_fat_jar
+	false
+end

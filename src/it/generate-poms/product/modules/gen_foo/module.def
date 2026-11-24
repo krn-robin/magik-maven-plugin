@@ -1,0 +1,13 @@
+gen_foo	1
+
+description
+	Generate-poms IT consumer module. Requires gen_bar and defines a method on its exemplar.
+end
+
+requires
+	gen_bar
+end
+
+ships_in_fat_jar
+	false
+end

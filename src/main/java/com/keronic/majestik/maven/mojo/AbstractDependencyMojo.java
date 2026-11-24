@@ -14,6 +14,7 @@ import java.util.TreeSet;
 import com.keronic.majestik.maven.deps.Coordinate;
 import com.keronic.majestik.maven.deps.ModuleCoordinates;
 import com.keronic.majestik.maven.deps.UnmappedModuleException;
+import com.keronic.majestik.maven.PluginDefaults;
 import com.keronic.majestik.maven.engine.EngineArtifacts;
 import com.keronic.majestik.maven.engine.EngineModules;
 import com.keronic.majestik.maven.engine.EngineResolutionException;
@@ -112,7 +113,8 @@ public abstract class AbstractDependencyMojo extends AbstractMojo {
     private EngineArtifacts resolveEngine() throws MojoExecutionException {
         try {
             return new EngineResolver(repositorySystem, repositorySession, remoteRepositories == null
-                    ? List.of() : remoteRepositories).resolve(engineVersion, workDirectory.toPath());
+                    ? List.of() : remoteRepositories)
+                    .resolve(PluginDefaults.requireEngineVersion(engineVersion), workDirectory.toPath());
         } catch (EngineResolutionException e) {
             throw new MojoExecutionException(e.getMessage(), e);
         }

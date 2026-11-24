@@ -1,0 +1,100 @@
+#% text_encoding = iso8859_1
+_package user
+
+## Spike runner: runs every test of calc_test_case through munit's mtest_result and
+## prints one machine-readable line per test case (RESULT <class> <test> <status> <detail>)
+## plus a summary. Exit code 1 if any test failed or errored.
+
+_pragma(classify_level=advanced)
+sw:def_slotted_exemplar(:spike_listener,
+  {{:status, _unset}, {:detail, ""}, {:current, _unset}},
+  {})
+$
+
+_pragma(classify_level=advanced)
+_method spike_listener.new()
+  >> _clone
+_endmethod
+$
+
+_pragma(classify_level=advanced)
+_method spike_listener.start_test(a_test)
+  .current << a_test
+  .status << :pass
+  .detail << ""
+_endmethod
+$
+
+_pragma(classify_level=advanced)
+_method spike_listener.add_failure(a_test_failure)
+  .status << :fail
+  .detail << a_test_failure.write_string
+_endmethod
+$
+
+_pragma(classify_level=advanced)
+_method spike_listener.add_error(a_test_failure)
+  .status << :error
+  .detail << a_test_failure.write_string
+_endmethod
+$
+
+_pragma(classify_level=advanced)
+_method spike_listener.end_test(a_test)
+  sw:write("RESULT ", a_test.class_name, " ", a_test.get_name(), " ",
+           .status, " ", .detail)
+_endmethod
+$
+
+_pragma(classify_level=advanced)
+_method spike_listener.after_each_test_run(a_test)
+_endmethod
+$
+
+_pragma(classify_level=advanced)
+_method spike_listener.end_suite(a_suite)
+_endmethod
+$
+
+_pragma(classify_level=advanced)
+_method spike_listener.start_suite(a_suite)
+_endmethod
+$
+
+_pragma(classify_level=advanced)
+_method spike_listener.report_assert(_gather args)
+_endmethod
+$
+
+_pragma(classify_level=advanced)
+_method spike_listener.not_run_slow_test(a_test)
+_endmethod
+$
+
+_pragma(classify_level=advanced)
+_method spike_listener.add_info(info_string)
+_endmethod
+$
+
+_block
+  ## Boot munit-1.jar (its transients are not run by Main for a -cp jar; see
+  ## tooling/tools/gap_drivers/load_krn_core.magik) and load the modules under test.
+  _local cmr << majestik:compiled_module_runner
+  cmr.run_transients(cmr.system_class_loader(), "magik.majestik.munit__")
+  sw:sw_module_manager.load_module(:calc)
+  ## calc_test.jar has no module_manifest row (generic_builder skips *_test in per_jar_spec),
+  ## so load_module(:calc_test) fails. Run its transients directly instead.
+  cmr.run_transients(cmr.system_class_loader(), "magik.majestik.calc_test__")
+
+  _local result << sw:mtest_result.new()
+  result.add_listener(spike_listener.new())
+  _local suite << calc_test_case.new(_unset).suite()
+  suite.run(result)
+  sw:write("SUMMARY tests=", result.run_count(), " failures=", result.failure_count(),
+           " errors=", result.error_count())
+  _if result.was_successful?().not
+  _then
+    sw:exit(1)
+  _endif
+_endblock
+$

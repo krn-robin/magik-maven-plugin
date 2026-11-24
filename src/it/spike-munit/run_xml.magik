@@ -1,0 +1,13 @@
+_package user
+_block
+  _local cmr << majestik:compiled_module_runner
+  cmr.run_transients(cmr.system_class_loader(), "magik.majestik.munit__")
+  sw:sw_module_manager.load_module(:calc)
+  cmr.run_transients(cmr.system_class_loader(), "magik.majestik.calc_test__")
+  _local munit_dir << sw:system.getenv("SPIKE_MUNIT_DIR")
+  majestik:load_file_list_runner.run(munit_dir + "/munit/modules/munit_xml_base/source")
+  _local runner << sw:xml_test_runner.new(!terminal!)
+  _local suite << calc_test_case.new(_unset).suite()
+  runner.run(suite)
+_endblock
+$

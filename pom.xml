@@ -60,6 +60,16 @@
   <build>
     <!-- Overridable so parallel builds in one checkout don't share target/: mvn -Dbuild.dir=target-x … -->
     <directory>${build.dir}</directory>
+    <resources>
+      <resource>
+        <directory>${project.basedir}/src/main/resources</directory>
+      </resource>
+      <!-- Only defaults.properties is filtered (PluginDefaults); other resources are copied as-is. -->
+      <resource>
+        <directory>${project.basedir}/src/main/resources-filtered</directory>
+        <filtering>true</filtering>
+      </resource>
+    </resources>
     <pluginManagement>
       <plugins>
         <plugin>

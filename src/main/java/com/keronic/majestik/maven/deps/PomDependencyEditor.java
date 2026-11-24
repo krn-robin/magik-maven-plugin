@@ -19,8 +19,6 @@ public final class PomDependencyEditor {
 
     static final String MAGIK_TYPE = "magik-module";
     private static final String DEFAULT_UNIT = "  ";
-    /** Dependency indentation when the pom gives no dependency to copy: 4 spaces deeper than the dependencies element. */
-    private static final String FALLBACK_STEP = "    ";
 
     private PomDependencyEditor() {
     }
@@ -84,7 +82,7 @@ public final class PomDependencyEditor {
         } else if (!all.isEmpty() && blankBefore(pom, all.get(0).start)) {
             depIndent = indentOfOrEmpty(pom, all.get(0));
         } else {
-            depIndent = depsIndent + FALLBACK_STEP;
+            depIndent = depsIndent + unit;
         }
 
         List<Edit> edits = new ArrayList<>();

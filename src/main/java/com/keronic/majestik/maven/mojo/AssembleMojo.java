@@ -21,6 +21,7 @@ import org.eclipse.aether.RepositorySystem;
 import org.eclipse.aether.RepositorySystemSession;
 import org.eclipse.aether.repository.RemoteRepository;
 
+import com.keronic.majestik.maven.PluginDefaults;
 import com.keronic.majestik.maven.engine.EngineArtifacts;
 import com.keronic.majestik.maven.engine.EngineResolutionException;
 import com.keronic.majestik.maven.engine.EngineResolver;
@@ -83,7 +84,7 @@ public class AssembleMojo extends AbstractMojo {
 
     private void assemble() throws IOException, EngineResolutionException, MojoExecutionException {
         EngineArtifacts engine = new EngineResolver(repositorySystem, repositorySystemSession, remoteRepositories)
-                .resolve(engineVersion, workDirectory.toPath().toAbsolutePath().normalize());
+                .resolve(PluginDefaults.requireEngineVersion(engineVersion), workDirectory.toPath().toAbsolutePath().normalize());
 
         List<JarEntry> modules = new ArrayList<>();
         List<JarEntry> libs = new ArrayList<>();

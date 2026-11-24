@@ -1,0 +1,9 @@
+gen_bar	1
+
+description
+	Generate-poms IT dependency module. Exports the gen_bar_ex exemplar.
+end
+
+ships_in_fat_jar
+	false
+end

@@ -1,0 +1,14 @@
+calc_test	1
+
+description
+	Spike test module for calc. Sibling <module>_test convention.
+end
+
+requires
+	calc
+	munit_base
+end
+
+ships_in_fat_jar
+	false
+end

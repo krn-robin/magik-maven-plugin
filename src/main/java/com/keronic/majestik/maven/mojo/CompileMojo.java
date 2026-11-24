@@ -31,6 +31,7 @@ import org.eclipse.aether.repository.RemoteRepository;
 import com.keronic.majestik.maven.engine.BuildStamp;
 import com.keronic.majestik.maven.engine.CompRootStager;
 import com.keronic.majestik.maven.engine.DriverWriter;
+import com.keronic.majestik.maven.PluginDefaults;
 import com.keronic.majestik.maven.engine.EngineArtifacts;
 import com.keronic.majestik.maven.engine.EngineLibs;
 import com.keronic.majestik.maven.engine.EngineFailureException;
@@ -160,7 +161,7 @@ public class CompileMojo extends AbstractMojo {
         Path work = workDirectory.toPath().toAbsolutePath().normalize();
 
         EngineArtifacts engine = new EngineResolver(repositorySystem, repositorySystemSession, remoteRepositories)
-                .resolve(engineVersion, work);
+                .resolve(PluginDefaults.requireEngineVersion(engineVersion), work);
 
         Optional<Path> productDef = Optional.empty();
         String productName;

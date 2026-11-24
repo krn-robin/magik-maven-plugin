@@ -1,0 +1,9 @@
+#% text_encoding = iso8859_1
+_package user
+
+# A method defined on gen_bar's exemplar: building it needs gen_bar's jar on the compile classpath (0014).
+_pragma(classify_level=advanced)
+_method gen_bar_ex.extra()
+  >> "extra from gen_foo"
+_endmethod
+$
