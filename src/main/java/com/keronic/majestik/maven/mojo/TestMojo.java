@@ -31,6 +31,7 @@ import com.keronic.majestik.maven.engine.EngineArtifacts;
 import com.keronic.majestik.maven.engine.EngineLauncher;
 import com.keronic.majestik.maven.engine.EngineLauncher.LaunchResult;
 import com.keronic.majestik.maven.engine.EngineLibs;
+import com.keronic.majestik.maven.engine.FastStart;
 import com.keronic.majestik.maven.engine.EngineResolutionException;
 import com.keronic.majestik.maven.engine.EngineResolver;
 import com.keronic.majestik.maven.engine.JavaSelector;
@@ -121,6 +122,10 @@ public class TestMojo extends AbstractMojo {
     @Parameter(property = "magik.debug", defaultValue = "false")
     private boolean debug;
 
+    /** Starts the engine JVM faster; same as {@link CompileMojo#fastStart}. */
+    @Parameter(property = "magik.fastStart", defaultValue = "false")
+    private boolean fastStart;
+
     @Override
     public void execute() throws MojoExecutionException, MojoFailureException {
         if (skipTests || mavenTestSkip) {
@@ -174,7 +179,9 @@ public class TestMojo extends AbstractMojo {
         if (debug) {
             engineJvmArgs.add("-Dmagik.debug.throw=true");
         }
-        List<String> command = EngineLauncher.command(Path.of(java.java()), classpath, engineJvmArgs, driver);
+        List<String> launchArgs = FastStart.withFastStart(fastStart, engineJvmArgs, Path.of(java.java()), work,
+                engine.version(), classpath, message -> getLog().info(message));
+        List<String> command = EngineLauncher.command(Path.of(java.java()), classpath, launchArgs, driver);
         getLog().info("Running Magik tests of '" + module + "' (" + String.join(", ", testCases)
                 + ") with engine " + engine.version());
         LaunchResult result = EngineLauncher.run(command, runDir, line -> getLog().info("[test] " + line));

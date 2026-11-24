@@ -2,6 +2,13 @@
 
 ## 2026-11-24
 
+### Opt-in fast engine start
+
+- [decisions/0017-fork-batching-deferred.md](decisions/0017-fork-batching-deferred.md): status note. The fast-start option is implemented as `magik.fastStart`, not `magik.jvmArgs`. Batching is still deferred. C1 is not yet timed on a large module.
+- [plan.md](plan.md): phase 4 fast-start line marked done, with C1 validation still open.
+- [architecture.md](architecture.md): one paragraph on fast start after the incremental build section.
+- Code: `engine/FastStart` (flags, per-project archive named by classpath digest, pruning), used by `CompileMojo` and `TestMojo`; `EngineLibs` keeps mtimes. IT `fast-start`. Measured with the spike's harness: fork median 1.30 s default, 1.36 s with a cold archive, 1.01 s with a warm archive; output jar byte-identical.
+
 ### magik:test implemented
 
 - [plan.md](plan.md): phase 5 done; ITs, design points and unverified items listed.

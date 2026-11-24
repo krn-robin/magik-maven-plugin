@@ -1,5 +1,6 @@
 package com.keronic.majestik.maven.engine;
 
+import static java.nio.file.StandardCopyOption.COPY_ATTRIBUTES;
 import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
 
 import java.io.IOException;
@@ -39,12 +40,14 @@ public final class EngineLibs {
         RuntimeAssembler.deleteRecursively(out);
         Files.createDirectories(out);
         List<Path> classpath = new ArrayList<>();
+        // COPY_ATTRIBUTES keeps each copy's mtime equal to its source: the AppCDS archive of the fast start
+        // (FastStart) is rejected when a classpath jar's mtime changes, so every build would otherwise rewrite it.
         Path engine = out.resolve(RuntimeAssembler.ENGINE_JAR);
-        Files.copy(engineJar, engine, REPLACE_EXISTING);
+        Files.copy(engineJar, engine, REPLACE_EXISTING, COPY_ATTRIBUTES);
         classpath.add(engine);
         for (JarEntry dep : dependencies) {
             Path target = out.resolve(dep.fileName());
-            Files.copy(dep.source(), target, REPLACE_EXISTING);
+            Files.copy(dep.source(), target, REPLACE_EXISTING, COPY_ATTRIBUTES);
             classpath.add(target);
         }
         return classpath;

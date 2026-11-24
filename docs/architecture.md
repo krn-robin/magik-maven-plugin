@@ -3,7 +3,7 @@ type: Reference
 title: Architecture
 description: How magik-maven-plugin turns one SW Magik module into a Majestik jar - lifecycle, components, the build data flow with its incremental stamp, comp_root staging, the generated engine driver, dependency derivation, the compile and runtime classpath models, converting an existing product, the in-progress test packaging, and the engine contract it relies on.
 tags: [architecture, maven, engine, generate-poms, testing]
-timestamp: 2026-11-24T17:00:00+01:00
+timestamp: 2026-11-24T18:11:00+01:00
 resource: ../src/main/java/com/keronic/majestik/maven
 ---
 
@@ -98,6 +98,12 @@ with the same exclusions as `CompRootStager`), `product.def`, the builder, and t
 `work` directory itself is never part of the fingerprint. Under 0014, dependency jar hashes are added.
 
 Overrides: `-Dmagik.force=true` ignores the stamp; `-Dmagik.skip=true` skips the goal entirely.
+
+**Fast start (opt-in, `magik.fastStart`).** `FastStart` adds `-XX:TieredStopAtLevel=1 -XX:+UseSerialGC` to the fork and,
+on JDK 19+, an AppCDS archive under `target/magik/cds/`, written by `-XX:+AutoCreateSharedArchive`. The archive name
+carries `majestik.jar`'s SHA-256, the JDK version and a digest of the classpath, because the JVM rejects an archive
+whose classpath jars changed and does not rewrite it. `EngineLibs` copies keep the source mtime for the same reason.
+The setting is not in the stamp, since it does not change the output. Conflicting `magik.jvmArgs` fail the build.
 
 ## comp_root staging
 

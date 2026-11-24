@@ -1,0 +1,12 @@
+hello	1
+
+description
+	Invoker smoke module. Exports the it_hello exemplar and it_hello_proc.
+end
+
+requires
+end
+
+ships_in_fat_jar
+	false
+end

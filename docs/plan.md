@@ -3,7 +3,7 @@ type: Plan
 title: Plan
 description: Phased delivery of magik-maven-plugin - dependency-loading spike, single-module compile, integration tests, dependency sync and check, reactor polish, then tests - with status per phase and known follow-ups.
 tags: [plan, roadmap]
-timestamp: 2026-11-24T17:00:00+01:00
+timestamp: 2026-11-24T18:11:00+01:00
 resource: ../pom.xml
 ---
 
@@ -74,8 +74,9 @@ Goal: `mvn install` on a module with no Magik dependencies produces a jar that r
   [architecture](architecture.md#converting-an-existing-product)). An archetype is not needed for now.
 - Deferred: one fork per reactor (mirror `build_separate_jars`), per [0017](decisions/0017-fork-batching-deferred.md).
   Measure it on one real product module first.
-- Planned: opt-in fast-start JVM options for the engine fork (AppCDS, `-XX:TieredStopAtLevel=1`, SerialGC), about
-  0.4 s per fork. Validate C1 on a large module before recommending it ([0017](decisions/0017-fork-batching-deferred.md)).
+- Done: opt-in fast start for the engine fork, `-Dmagik.fastStart=true` on `magik:compile` and `magik:test` (C1,
+  SerialGC, per-project AppCDS archive; about 0.3 s per fork with a warm archive). Still open: validate C1 on a large
+  module before recommending it as a default ([0017](decisions/0017-fork-batching-deferred.md)). IT `fast-start`.
 
 ## Phase 5: magik:test (done)
 

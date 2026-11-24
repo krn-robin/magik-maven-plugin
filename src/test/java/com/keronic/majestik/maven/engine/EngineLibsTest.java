@@ -45,6 +45,17 @@ class EngineLibsTest {
     }
 
     @Test
+    void copiesKeepTheSourceMtimeSoTheAppCdsArchiveStaysValid() throws IOException {
+        java.nio.file.attribute.FileTime old = java.nio.file.attribute.FileTime.fromMillis(1_700_000_000_000L);
+        Files.setLastModifiedTime(engine, old);
+        Files.setLastModifiedTime(bar, old);
+        Path dir = tmp.resolve("engine-libs");
+        EngineLibs.stage(dir, engine, List.of(new JarEntry("bar.jar", bar)));
+        assertEquals(old, Files.getLastModifiedTime(dir.resolve("majestik.jar")));
+        assertEquals(old, Files.getLastModifiedTime(dir.resolve("bar.jar")));
+    }
+
+    @Test
     void onlyTheEngineWhenThereAreNoDependencies() throws IOException {
         Path dir = tmp.resolve("engine-libs");
         assertEquals(List.of(dir.resolve("majestik.jar")), EngineLibs.stage(dir, engine, List.of()));

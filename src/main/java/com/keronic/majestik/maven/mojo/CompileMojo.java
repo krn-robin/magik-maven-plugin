@@ -37,6 +37,7 @@ import com.keronic.majestik.maven.engine.EngineLibs;
 import com.keronic.majestik.maven.engine.EngineFailureException;
 import com.keronic.majestik.maven.engine.EngineLauncher;
 import com.keronic.majestik.maven.engine.EngineLauncher.LaunchResult;
+import com.keronic.majestik.maven.engine.FastStart;
 import com.keronic.majestik.maven.engine.EngineResolutionException;
 import com.keronic.majestik.maven.engine.EngineResolver;
 import com.keronic.majestik.maven.engine.MunitRelease;
@@ -133,6 +134,14 @@ public class CompileMojo extends AbstractMojo {
     @Parameter(property = "magik.debug", defaultValue = "false")
     private boolean debug;
 
+    /**
+     * Starts the engine JVM faster: C1 only, SerialGC and an AppCDS archive under {@code target/magik/cds/}
+     * (see {@link FastStart}). Does not change the output, so it is not part of the build stamp. Cannot be combined
+     * with {@code magik.jvmArgs} that set the GC, the JIT tier or CDS.
+     */
+    @Parameter(property = "magik.fastStart", defaultValue = "false")
+    private boolean fastStart;
+
     @Override
     public void execute() throws MojoExecutionException, MojoFailureException {
         if (skip) {
@@ -206,6 +215,7 @@ public class CompileMojo extends AbstractMojo {
             project.setContextValue(MODULE_JAR_CONTEXT_KEY, jar.toString());
             return;
         }
+        // magik.fastStart is deliberately left out of the settings: it does not change the output.
         // A failed build must not leave a stamp that still matches the old output.
         BuildStamp.delete(work);
 
@@ -227,7 +237,9 @@ public class CompileMojo extends AbstractMojo {
         Selection java = JavaSelector.select(javaExecutable,
                 () -> ToolchainJava.jdkJava(toolchainManager, session), EngineLauncher.defaultJava());
         logJavaSelection(java);
-        List<String> command = EngineLauncher.command(Path.of(java.java()), classpath, engineJvmArgs, driver);
+        List<String> launchArgs = FastStart.withFastStart(fastStart, engineJvmArgs, Path.of(java.java()), work,
+                engine.version(), classpath, message -> getLog().info(message));
+        List<String> command = EngineLauncher.command(Path.of(java.java()), classpath, launchArgs, driver);
         getLog().info("Compiling Magik module '" + def.name() + "' with engine " + engine.version());
         LaunchResult result = EngineLauncher.run(command, work, line -> getLog().info("[engine] " + line));
         EngineLauncher.check(result, def.name());
