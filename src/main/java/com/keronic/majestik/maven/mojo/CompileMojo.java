@@ -5,7 +5,9 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
@@ -34,6 +36,7 @@ import com.keronic.majestik.maven.engine.DriverWriter;
 import com.keronic.majestik.maven.PluginDefaults;
 import com.keronic.majestik.maven.engine.EngineArtifacts;
 import com.keronic.majestik.maven.engine.ModuleJars;
+import com.keronic.majestik.maven.engine.PreloadOrder;
 import com.keronic.majestik.maven.engine.EngineLibs;
 import com.keronic.majestik.maven.engine.EngineFailureException;
 import com.keronic.majestik.maven.engine.EngineLauncher;
@@ -196,11 +199,16 @@ public class CompileMojo extends AbstractMojo {
 
         List<JarEntry> dependencyJars = new ArrayList<>();
         List<String> preloadModules = new ArrayList<>();
+        Map<String, List<String>> preloadRequires = new HashMap<>();
         for (Artifact dep : moduleDependencies()) {
             Path file = dependencyFile(dep);
             dependencyJars.add(new JarEntry(ModuleJars.jarFileName(file), file));
-            preloadModules.add(ModuleJars.moduleName(file));
+            String name = ModuleJars.moduleName(file);
+            preloadModules.add(name);
+            preloadRequires.put(name, PreloadOrder.magikModuleRequires(file));
         }
+        // The engine refuses a module whose requirement is not loaded yet; Maven's artifact order is not dependency order.
+        preloadModules = PreloadOrder.sort(preloadModules, preloadRequires);
 
         Path libs = work.resolve("libs");
         Path jar = ModuleJars.resolveOutput(libs, def.jarBase());
