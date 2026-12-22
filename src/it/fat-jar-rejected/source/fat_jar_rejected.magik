@@ -1,6 +1,0 @@
-#% text_encoding = iso8859_1
-_package user
-
-_pragma(classify_level=advanced)
-sw:def_slotted_exemplar(:it_fat_jar_rejected, {}, {})
-$

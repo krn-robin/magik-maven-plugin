@@ -123,15 +123,11 @@ public class GeneratePomsMojo extends AbstractMojo {
                 pluginGroupId(), pluginArtifactId(), pluginVersion()));
 
         List<String> notInProduct = new ArrayList<>();
-        List<String> notShipping = new ArrayList<>();
         for (Module module : scan.modules()) {
             ModuleDef def = module.def();
             if (!def.name().equals(module.directory())) {
                 getLog().warn(module.relativePath() + ": module.def name '" + def.name()
                         + "' differs from the directory name");
-            }
-            if (!def.shipsInFatJar()) {
-                notShipping.add(module.relativePath());
             }
             for (String required : def.requires()) {
                 if (!productModules.contains(required) && !provided.contains(required)
@@ -159,16 +155,6 @@ public class GeneratePomsMojo extends AbstractMojo {
 
         for (String line : notInProduct) {
             getLog().warn("not in this product, check the coordinates (defaults to " + groupId + ":<name>): " + line);
-        }
-        if (!notShipping.isEmpty()) {
-            getLog().warn("these modules' module.def lacks 'ships_in_fat_jar false', so the plugin's compile rejects"
-                    + " them. Add these lines to each module.def (the plugin does not edit it):");
-            getLog().warn("    ships_in_fat_jar");
-            getLog().warn("    \tfalse");
-            getLog().warn("    end");
-            for (String path : notShipping) {
-                getLog().warn("  " + path);
-            }
         }
     }
 

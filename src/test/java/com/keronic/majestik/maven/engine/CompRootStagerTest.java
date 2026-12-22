@@ -19,15 +19,14 @@ import org.junit.jupiter.api.io.TempDir;
 class CompRootStagerTest {
 
     private static final String MODULE_DEF = "my_mod 1.0\n\tignored\n";
-    private static final String NOT_FAT_JAR = "ships_in_fat_jar\n\tfalse\nend\n";
 
     @TempDir
     Path tmp;
 
-    /** Writes a module.def (not shipped in fat jar) and a source file into {@code dir}. */
+    /** Writes a module.def and a source file into {@code dir}. */
     private static Path module(Path dir, String name) throws IOException {
         Files.createDirectories(dir.resolve("source"));
-        Files.writeString(dir.resolve("module.def"), name + " 1.0\n" + NOT_FAT_JAR);
+        Files.writeString(dir.resolve("module.def"), name + " 1.0\n");
         Files.writeString(dir.resolve("load_list.txt"), "source/a.magik\n");
         Files.writeString(dir.resolve("source/a.magik"), "_package user\n");
         return dir;
@@ -158,21 +157,10 @@ class CompRootStagerTest {
     }
 
     @Test
-    void rejectsFatJarModuleWithHelpfulMessage() throws IOException {
-        Path mod = tmp.resolve("basedir");
-        Files.createDirectories(mod);
-        Files.writeString(mod.resolve("module.def"), "my_mod 1.0\n");
-        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> CompRootStager.stage(
-                mod, def(mod), "prod", "modules", tmp.resolve("cr"), Optional.empty()));
-        assertTrue(e.getMessage().contains("ships_in_fat_jar"), e.getMessage());
-        assertTrue(e.getMessage().contains("false"), e.getMessage());
-    }
-
-    @Test
     void rejectsDirectoryWithoutModuleDef() throws IOException {
         Path mod = tmp.resolve("basedir");
         Files.createDirectories(mod);
-        ModuleDef d = ModuleDef.parse("my_mod 1.0\n" + NOT_FAT_JAR);
+        ModuleDef d = ModuleDef.parse("my_mod 1.0\n");
         assertThrows(IllegalArgumentException.class, () -> CompRootStager.stage(
                 mod, d, "prod", "modules", tmp.resolve("cr"), Optional.empty()));
     }

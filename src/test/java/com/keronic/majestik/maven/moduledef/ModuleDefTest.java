@@ -1,7 +1,6 @@
 package com.keronic.majestik.maven.moduledef;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -40,7 +39,6 @@ class ModuleDefTest {
         assertEquals("1", def.version());
         assertEquals(List.of("runtime"), def.requires());
         assertEquals(List.of("majestik"), def.section("target"));
-        assertTrue(def.shipsInFatJar());
         assertEquals("predicates", def.jarBase());
     }
 
@@ -89,7 +87,6 @@ class ModuleDefTest {
         assertEquals("3", def.version());
         assertEquals(List.of("bar", "baz"), def.requires());
         assertEquals("foo-lib", def.jarBase());
-        assertFalse(def.shipsInFatJar());
     }
 
     @Test

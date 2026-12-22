@@ -111,11 +111,6 @@ public final class CompRootStager {
             throw new IllegalArgumentException("module '" + name
                     + "' ends in _test: generic_builder skips _test modules; rename it");
         }
-        if (def.shipsInFatJar()) {
-            throw new IllegalArgumentException("module '" + name
-                    + "' ships in the fat jar and cannot be compiled here; add this to module.def:\n"
-                    + "ships_in_fat_jar\n\tfalse\nend");
-        }
         if (!Files.isRegularFile(moduleDir.resolve(MODULE_DEF))) {
             throw new IllegalArgumentException("no " + MODULE_DEF + " in " + moduleDir);
         }

@@ -19,7 +19,7 @@ import java.util.Optional;
  * <pre>
  * name  version            header: first non-comment line
  *
- * section                  e.g. requires, description, defines_jar, ships_in_fat_jar
+ * section                  e.g. requires, description, defines_jar
  *     body line ...
  * end
  * </pre>
@@ -109,11 +109,6 @@ public record ModuleDef(String name, String version, Map<String, List<String>> s
     /** Output jar base name: first token of {@code defines_jar}, else the module name. */
     public String jarBase() {
         return section("defines_jar").stream().findFirst().map(l -> l.split("\\s+")[0]).orElse(name);
-    }
-
-    /** True unless {@code ships_in_fat_jar} says {@code false} (the engine's default is true). */
-    public boolean shipsInFatJar() {
-        return section("ships_in_fat_jar").stream().findFirst().map(v -> !v.equals("false")).orElse(true);
     }
 
     public List<String> section(String sectionName) {
