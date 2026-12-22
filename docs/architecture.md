@@ -3,7 +3,7 @@ type: Reference
 title: Architecture
 description: How magik-maven-plugin turns one SW Magik module into a Majestik jar - lifecycle, components, the build data flow with its incremental stamp, comp_root staging, the generated engine driver, dependency derivation, the compile and runtime classpath models, converting an existing product, the in-progress test packaging, and the engine contract it relies on.
 tags: [architecture, maven, engine, generate-poms, testing]
-timestamp: 2026-11-24T18:11:00+01:00
+timestamp: 2026-12-22T12:00:00+01:00
 resource: ../src/main/java/com/keronic/majestik/maven
 ---
 
@@ -45,7 +45,7 @@ resource: ../src/main/java/com/keronic/majestik/maven
 | `mojo` | `AbstractDependencyMojo` | Shared parameters and logic for the two dependency goals: derives wanted deps from `requires`, compares with the pom |
 | `mojo` | `AssembleMojo` | Copies `majestik.jar` and module jars into `target/magik-runtime/` with a `run.sh` ([0012](decisions/0012-classpath-module-loading.md), stopgap) |
 | `mojo` | `GeneratePomsMojo` | `magik:generate-poms`, runs without a project: writes the product aggregator pom and one pom per module from module.def `requires` ([0001](decisions/0001-one-pom-per-module.md), [0003](decisions/0003-module-def-source-of-truth.md)). Never edits module.def; keeps existing poms unless `magik.overwrite` ([converting a product](#converting-an-existing-product)) |
-| `moduledef` | `ModuleDef` | Java parser for the `module.def` subset: header (name, version), `requires`, `defines_jar`, `ships_in_fat_jar`, other sections kept raw |
+| `moduledef` | `ModuleDef` | Java parser for the `module.def` subset: header (name, version), `requires`, `defines_jar`, other sections kept raw; one-liners `hidden` and `language <token>` have no `end` |
 | `deps` | `ModuleCoordinates` | module name → GAV mapping: engine-provided (skipped), explicit mappings, default groupId ([0003](decisions/0003-module-def-source-of-truth.md)) |
 | `deps` | `Coordinate` | groupId, artifactId and optional version of one dependency |
 | `deps` | `PomScanner` | Minimal, position-tracking scanner over `pom.xml` text, used by the editor |
@@ -159,8 +159,8 @@ The compile step fails unless all of the following hold:
 4. the module declares sources but the jar has no class entries: the engine checks this too, so we
    just report it clearly.
 
-A module with `ships_in_fat_jar` not `false` is rejected up front (the engine's default is true, and
-`ships_in_fat_jar true` means "part of `majestik.jar`", which only makes sense inside the engine repo).
+The plugin does not check fat-jar membership. Since Majestik 2026-12-22, the engine decides it from
+`scripts/layer-manifest.txt` alone (the `ships_in_fat_jar` stanza is dead text; see [0018](decisions/0018-fat-jar-membership-is-the-engines.md)).
 
 ## Dependencies at compile and run time
 
@@ -196,7 +196,7 @@ mvn com.keronic.majestik:magik-maven-plugin:<v>:generate-poms \
   because check-dependencies compares resolved versions.
 - **Skipped.** Groups named `build` or `test`, nested products (a group with its own `product.def`) and `*_test`
   modules. Each skip is logged with its reason; test modules belong in the sibling test project ([0015](decisions/0015-tests-in-sibling-project.md)).
-- **module.def is not edited.** A module without `ships_in_fat_jar false` gets a warning with the lines to add by hand.
+- **module.def is not edited.** generate-poms does not inspect fat-jar membership ([0018](decisions/0018-fat-jar-membership-is-the-engines.md)).
 - **Existing poms are kept.** `-Dmagik.overwrite=true` replaces them.
 - **Other switches.** `-Dmagik.version` (default `1.0.0-SNAPSHOT`) and `-Dmagik.engineVersion`. The plugin
   configuration takes `moduleMappings` and `additionalProvidedModules`, as the dependency goals do.

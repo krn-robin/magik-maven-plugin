@@ -23,6 +23,7 @@ waiting on evidence. `superseded` ones are kept for history and point to their r
 * [0005 Engine consumed as Maven artifacts](0005-engine-as-maven-artifact.md) - accepted; majestik.jar and the builder resolved by version.
 * [0009 Maven 3 plugin API, Java 25](0009-maven3-api-java25.md) - accepted.
 * [0010 Forked JVM with a generated driver](0010-forked-jvm-driver.md) - proposed (implemented, awaiting confirmation).
+* [0018 Fat-jar membership is decided by the engine](0018-fat-jar-membership-is-the-engines.md) - proposed; the plugin drops the `ships_in_fat_jar` check and waits for an engine entry point that declares a module's layer.
 * [0017 Batching engine forks is deferred](0017-fork-batching-deferred.md) - proposed; one fork per reactor waits for a real-product measurement, opt-in fast-start JVM options come first.
 * [0011 Plugin coordinates and goal prefix](0011-coordinates.md) - proposed (implemented, awaiting confirmation); `com.keronic.majestik:magik-maven-plugin`, prefix `magik`.
 * [0013 Engine version scheme and builder artifact](0013-engine-version-scheme.md) - proposed; version `YYYY.MM.DD.N` from the engine tag, installed by `scripts/install-engine-release.sh`.

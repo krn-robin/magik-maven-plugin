@@ -3,7 +3,7 @@ type: Plan
 title: Plan
 description: Phased delivery of magik-maven-plugin - dependency-loading spike, single-module compile, integration tests, dependency sync and check, reactor polish, then tests - with status per phase and known follow-ups.
 tags: [plan, roadmap]
-timestamp: 2026-12-17T10:00:00+01:00
+timestamp: 2026-12-22T12:00:00+01:00
 resource: ../pom.xml
 ---
 
@@ -11,7 +11,7 @@ resource: ../pom.xml
 
 Each phase ends green (`mvn verify`, plus ITs from phase 2) with docs and [log.md](log.md) updated.
 
-Status as of 2026-12-17 (commit 43b0161): phases 0–3 done apart from the follow-ups below. Phase 4 partly done;
+Status as of 2026-12-22 (commit bd4b090, not pushed; `origin/main` is at ca76773). Earlier: 2026-12-17 (commit 43b0161): phases 0–3 done apart from the follow-ups below. Phase 4 partly done;
 `generate-poms` and opt-in fast start are done. Compile with dependency jars ([0014](decisions/0014-compile-with-dependency-jars.md)) is done.
 Phase 5, `magik:test`, is done. 180 unit tests and 15 ITs green (`mvn verify`, `mvn -Prun-its verify`).
 
@@ -39,7 +39,7 @@ Goal: `mvn install` on a module with no Magik dependencies produces a jar that r
 - `ModuleDef` parser with unit tests.
 - `EngineResolver`, `CompRootStager`, `DriverWriter`, `EngineLauncher`, with unit tests.
 - `CompileMojo`, `PackageModuleMojo`, `components.xml` lifecycle and artifact handler.
-- Fail fast: `ships_in_fat_jar` not `false` is rejected, and a `_test` module name is rejected.
+- Fail fast: a `_test` module name is rejected. Fat-jar membership is no longer checked here ([0018](decisions/0018-fat-jar-membership-is-the-engines.md)).
   A missing or invalid `load_list.txt` is reported by `LoadList` before the engine starts, with every problem and its line number.
 
 ## Phase 2: Integration tests (done)
@@ -47,8 +47,8 @@ Goal: `mvn install` on a module with no Magik dependencies produces a jar that r
 - `maven-invoker-plugin` wired under profile `run-its`, with a local repo seeded with the engine artifacts
   (`src/it/settings.xml`).
 - Done: `hello` (no deps; builds, checks the manifest and the installed jar, runs the jar with `load_module`),
-  `module-dir` (moduleDirectory = `src/main/magik`), `bad-load-list` (expected failure), `fat-jar-rejected`
-  (expected failure).
+  `module-dir` (moduleDirectory = `src/main/magik`), `bad-load-list` (expected failure). The `fat-jar-rejected`
+  IT was removed with the fat-jar rule ([0018](decisions/0018-fat-jar-membership-is-the-engines.md)).
 
 ## Phase 3: Dependencies (done apart from compile with dependency jars)
 
@@ -124,6 +124,8 @@ Plugin:
 
 Engine:
 
+- Fat-jar ITs still declare `ships_in_fat_jar false`. The pinned engine (2026.11.18.3) needs it; the new engine
+  treats it as dead text. Remove it from the fixtures when the plugin moves to an engine that builds per-module jars.
 - The engine task for classpath loading ([0012](decisions/0012-classpath-module-loading.md)) is engine task 14380 (draft, uncommitted).
   Until it lands, `magik:assemble` colocates jars with `majestik.jar`, and compile uses the copy step of 0014.
 - The builder's own load-list comment says entries are relative to `source/`. For the root list they are relative
@@ -142,6 +144,18 @@ Found by the munit spike ([report](reports/2026-11-24-munit-test-spike.md)). Non
 - munit has no documented listener base class. The ten-message `mtest_result` contract is undocumented, and the
   `test_listener_interface` mixin is not in `munit-1.jar`.
 - No supported way to enumerate a module's test classes from its `test` stanza.
+
+From the fat-jar change ([0018](decisions/0018-fat-jar-membership-is-the-engines.md), 2026-12-22), not filed:
+
+- No entry point declares a module's layer for a build. The engine reads `scripts/layer-manifest.txt` under the build
+  tree and fails with "module X is in no layer-manifest row". The plugin stages one module into a comp root with no
+  manifest, so per-module compile cannot work on the new engine. Wanted: a per-build layer declaration (or a manifest
+  the caller supplies). The plugin must not fabricate the engine's manifest.
+- The checkout's `majestik.jar` (22 Dec 09:12, engine HEAD 31c8c4e6c with uncommitted changes) fails its own smoke driver
+  with `Module bootstrap.1 not known to the system`. Its builder is not recorded: the stamp names `builder_sha256` 971dcd…,
+  which no file on disk matches.
+- Release `gated-green-engine-2026-12-20-4`: the `majestik.jar` in `~/src/majestik/compat/engine` (`c159297b…`) does not match
+  `ENGINE.sha256` (`8a53ce…`), so `scripts/install-engine-release.sh` refuses it.
 
 From earlier work:
 
