@@ -217,7 +217,7 @@ public class TestMojo extends AbstractMojo {
             jar = Path.of(path);
         } else {
             try {
-                jar = work.resolve("libs").resolve(def.jarBase() + ".jar");
+                jar = ModuleJars.resolveOutput(work.resolve("libs"), def.jarBase());
             } catch (IllegalArgumentException e) {
                 throw new MojoExecutionException(e.getMessage(), e);
             }

@@ -33,6 +33,7 @@ import com.keronic.majestik.maven.engine.CompRootStager;
 import com.keronic.majestik.maven.engine.DriverWriter;
 import com.keronic.majestik.maven.PluginDefaults;
 import com.keronic.majestik.maven.engine.EngineArtifacts;
+import com.keronic.majestik.maven.engine.ModuleJars;
 import com.keronic.majestik.maven.engine.EngineLibs;
 import com.keronic.majestik.maven.engine.EngineFailureException;
 import com.keronic.majestik.maven.engine.EngineLauncher;
@@ -201,7 +202,8 @@ public class CompileMojo extends AbstractMojo {
             preloadModules.add(ModuleJars.moduleName(file));
         }
 
-        Path jar = work.resolve("libs").resolve(def.jarBase() + ".jar");
+        Path libs = work.resolve("libs");
+        Path jar = ModuleJars.resolveOutput(libs, def.jarBase());
         SortedMap<String, String> settings = new TreeMap<>();
         settings.put("engine", engine.version());
         settings.put("plugin", String.valueOf(pluginVersion));
@@ -224,7 +226,8 @@ public class CompileMojo extends AbstractMojo {
 
         Path libsDir = work.resolve("libs");
         Files.createDirectories(libsDir);
-        Files.deleteIfExists(jar);
+        Files.deleteIfExists(libs.resolve(def.jarBase() + ".jar"));
+        Files.deleteIfExists(libs.resolve(def.jarBase() + "-1.jar"));
 
         List<Path> classpath = EngineLibs.stage(work.resolve("engine-libs"), engine.majestikJar(), dependencyJars);
         Path driver = isTestModule(def)
@@ -244,6 +247,7 @@ public class CompileMojo extends AbstractMojo {
         LaunchResult result = EngineLauncher.run(command, work, line -> getLog().info("[engine] " + line));
         EngineLauncher.check(result, def.name());
 
+        jar = ModuleJars.resolveOutput(libs, def.jarBase());
         if (!Files.isRegularFile(jar)) {
             throw new MojoExecutionException("Engine did not produce the module jar " + jar);
         }

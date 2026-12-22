@@ -1,5 +1,6 @@
 package com.keronic.majestik.maven.mojo;
 
+import com.keronic.majestik.maven.engine.ModuleJars;
 import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
 
 import java.io.File;
@@ -52,7 +53,7 @@ public class PackageModuleMojo extends AbstractMojo {
         }
         try {
             ModuleDef def = ModuleDef.read(moduleDirectory.toPath().resolve("module.def"));
-            return Path.of(project.getBuild().getDirectory(), "magik", "libs", def.jarBase() + ".jar");
+            return ModuleJars.resolveOutput(Path.of(project.getBuild().getDirectory(), "magik", "libs"), def.jarBase());
         } catch (IOException | IllegalArgumentException e) {
             throw new MojoExecutionException("Cannot read module.def in " + moduleDirectory, e);
         }

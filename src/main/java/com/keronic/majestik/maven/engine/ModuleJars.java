@@ -16,6 +16,20 @@ public final class ModuleJars {
     private ModuleJars() {}
 
     /**
+     * Where the engine wrote the output jar of a module with jar base {@code jarBase} in {@code libs}. Engines differ:
+     * the pinned one writes {@code <base>.jar}, a newer one writes {@code <base>-1.jar} (its default). Answers the
+     * first that exists, else {@code <base>.jar}, so a missing jar is reported under that name.
+     */
+    public static Path resolveOutput(Path libs, String jarBase) {
+        Path plain = libs.resolve(jarBase + ".jar");
+        if (java.nio.file.Files.isRegularFile(plain)) {
+            return plain;
+        }
+        Path suffixed = libs.resolve(jarBase + "-1.jar");
+        return java.nio.file.Files.isRegularFile(suffixed) ? suffixed : plain;
+    }
+
+    /**
      * The file name a module jar must have in a runtime directory: {@code <Bundle-Name>.jar}.
      *
      * @throws IllegalArgumentException when the jar has no manifest, no {@code Bundle-Name}, or an unusable one

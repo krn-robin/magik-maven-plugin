@@ -24,7 +24,7 @@ class DriverWriterTest {
         String out = DriverWriter.render(Path.of("/opt/builder.zip"), Path.of("/work/comp_root"),
                 Path.of("/work/libs"), "my_mod");
         assertFalse(out.contains("${"), out);
-        assertTrue(out.contains("majestik:runtime_driver.run(\"/opt/builder.zip\")"), out);
+        assertFalse(out.contains("runtime_driver.run"), out);
         assertTrue(out.contains("generic_builder.new(\"/work/comp_root\", \"/work/libs\")"), out);
         assertTrue(out.contains("build_one(\"my_mod\")"), out);
         assertTrue(out.contains("MAJESTIK_BUILD_COMPLETE my_mod\""), out);
@@ -60,9 +60,13 @@ class DriverWriterTest {
 
         byte[] bytes = Files.readAllBytes(driver);
         String expected = DriverWriter.render(tmp.resolve("b.zip"), tmp, libs, "my_mod");
-        assertArrayEquals(expected.getBytes(ISO_8859_1), bytes);
-        assertTrue(new String(bytes, ISO_8859_1).contains("libsé"));
-        assertTrue(bytes.length > 0 && (bytes[bytes.length - 1] == '\n' || bytes[bytes.length - 1] == '$'));
+        Path body = driver.resolveSibling("driver-body.magik");
+        assertArrayEquals(expected.getBytes(ISO_8859_1), Files.readAllBytes(body));
+        assertTrue(new String(Files.readAllBytes(body), ISO_8859_1).contains("libsé"));
+        String loader = new String(bytes, ISO_8859_1);
+        assertTrue(loader.contains("majestik:runtime_driver.run(\"" + tmp.resolve("b.zip").toString().replace('\\', '/') + "\")"), loader);
+        assertTrue(loader.contains("majestik:runtime_driver.run(\"" + body.toString().replace('\\', '/') + "\")"), loader);
+        assertFalse(expected.contains("runtime_driver.run"), expected);
     }
 
     @Test
@@ -70,12 +74,11 @@ class DriverWriterTest {
         String out = DriverWriter.render(Path.of("/opt/builder.zip"), Path.of("/work/comp_root"),
                 Path.of("/work/libs"), "foo", List.of("bar", "baz_2"));
         assertFalse(out.contains("${"), out);
-        int run = out.indexOf("majestik:runtime_driver.run(");
         int bar = out.indexOf("\tsw:sw_module_manager.load_module(:bar)");
         int baz = out.indexOf("\tsw:sw_module_manager.load_module(:baz_2)");
         int builder = out.indexOf("generic_builder.new(");
         int build = out.indexOf("build_one(\"foo\")");
-        assertTrue(run >= 0 && run < bar && bar < baz && baz < builder && builder < build, out);
+        assertTrue(bar >= 0 && bar < baz && baz < builder && builder < build, out);
     }
 
     @Test
