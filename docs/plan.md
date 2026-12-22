@@ -151,6 +151,9 @@ From the fat-jar change ([0018](decisions/0018-fat-jar-membership-is-the-engines
   tree and fails with "module X is in no layer-manifest row". The plugin stages one module into a comp root with no
   manifest, so per-module compile cannot work on the new engine. Wanted: a per-build layer declaration (or a manifest
   the caller supplies). The plugin must not fabricate the engine's manifest.
+- Engine side, 2026-12-22: `build_one` without a layer manifest is implemented in `generic_builder.magik` (uncommitted, untested).
+  Plugin side is unchanged; the change reaches us only through a release, and no bootable jar exists to test it.
+  Tested snapshots (`2026.12.22-local`, `-nb`) fail with `Undefined global: generic_builder`, so neither is pinned.
 - The checkout's `majestik.jar` (22 Dec 09:12, engine HEAD 31c8c4e6c with uncommitted changes) fails its own smoke driver
   with `Module bootstrap.1 not known to the system`. Its builder is not recorded: the stamp names `builder_sha256` 971dcd…,
   which no file on disk matches.

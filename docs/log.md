@@ -6,6 +6,7 @@
 
 - [0018](decisions/0018-fat-jar-membership-is-the-engines.md): NEW, proposed. The plugin no longer checks `ships_in_fat_jar`; Majestik decides fat-jar membership from `scripts/layer-manifest.txt`. Needs an engine entry point that declares a module's layer before per-module compile works on the new engine.
 - [architecture.md](architecture.md): the `ModuleDef` row, the fat-jar paragraph and the generate-poms bullet read the engine rule; timestamp bumped.
+- [0018](decisions/0018-fat-jar-membership-is-the-engines.md) and [plan.md](plan.md): record the engine's single-target build (uncommitted, untested on the engine side) and that the local snapshots fail with `Undefined global: generic_builder`, so neither is pinned. The plugin stays on 2026.11.18.3.
 - [plan.md](plan.md): phase 1 and 2 lines drop the fat-jar rejection; engine gaps list the layer declaration, the checkout smoke failure and the release checksum mismatch (candidates, not filed); timestamp bumped.
 
 ## 2026-12-17

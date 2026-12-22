@@ -40,3 +40,12 @@ stanzas are forbidden dead text.
 
 Proposed. Open: the engine entry point, and whether the plugin re-pins once a release that builds per-module
 jars exists ([0013](0013-engine-version-scheme.md)).
+
+Engine side (reported 2026-12-22): `generic_builder.build_one` builds a single target without
+`scripts/layer-manifest.txt` as a non-fat module with its own jar, refuses `majestik/vm/` and `sw_kernel/`
+targets, and keeps the manifest rules when a manifest exists. Uncommitted, and not yet run.
+
+Tested 2026-12-22 with a local snapshot (`2026.12.22-local`, `2026.12.22-local-nb`): the munit build fails for
+every module with `Undefined global: generic_builder`, both with the release builder and with the current source
+builder. The checkout's `majestik.jar` also fails its own smoke driver. The plugin is therefore not pinned to a
+snapshot; it stays on `2026.11.18.3` until a bootable engine with the entry point is released.
