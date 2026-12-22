@@ -45,6 +45,25 @@ class ModuleDefTest {
     }
 
     @Test
+    void hiddenAndLanguageAreOneLinersWithoutEnd() {
+        ModuleDef def = ModuleDef.parse("""
+                munit_base_tests 4
+                description
+                \tMUnit Tests
+                end
+                requires
+                \tmunit_base 4
+                end
+                hidden
+                language en_gb
+                """);
+        assertEquals(List.of("munit_base"), def.requires());
+        assertEquals(List.of("en_gb"), def.section("language"));
+        assertTrue(def.optionalSection("hidden").isPresent());
+        assertEquals(List.of(), def.section("hidden"));
+    }
+
+    @Test
     void descriptionKeepsHashes() {
         ModuleDef def = ModuleDef.parse("m 2\ndescription\n  issue #12 fixed\nend\n");
         assertEquals(List.of("issue #12 fixed"), def.section("description"));

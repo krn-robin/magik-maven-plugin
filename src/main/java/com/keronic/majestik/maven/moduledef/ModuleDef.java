@@ -58,8 +58,17 @@ public record ModuleDef(String name, String version, Map<String, List<String>> s
                 continue;
             }
             if (current == null) {
-                current = line.split("\\s+")[0];
-                body = new ArrayList<>();
+                String[] tokens = line.split("\\s+");
+                // One-liners, not block openers: a bare `hidden` and `language <token>` (see the engine's
+                // module-def stanza sweep).
+                if (tokens.length == 1 && tokens[0].equals("hidden")) {
+                    sections.put("hidden", List.of());
+                } else if (tokens.length == 2 && tokens[0].equals("language")) {
+                    sections.put("language", List.of(tokens[1]));
+                } else {
+                    current = tokens[0];
+                    body = new ArrayList<>();
+                }
             } else if (line.equals("end")) {
                 sections.put(current, List.copyOf(body));
                 current = null;
