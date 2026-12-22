@@ -1,5 +1,11 @@
 # docs/ Update Log
 
+## 2026-12-17
+
+### Plan status refreshed
+
+- [plan.md](plan.md): status line moved to commit 43b0161 with the current counts, 180 unit tests and 15 ITs, both verified green by `mvn verify` and `mvn -Prun-its verify`. Previous count (167 unit tests, 11 ITs in the 2026-11-24 entry) was stale. Timestamp bumped.
+
 ## 2026-11-24
 
 ### Opt-in fast engine start

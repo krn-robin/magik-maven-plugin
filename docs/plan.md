@@ -3,7 +3,7 @@ type: Plan
 title: Plan
 description: Phased delivery of magik-maven-plugin - dependency-loading spike, single-module compile, integration tests, dependency sync and check, reactor polish, then tests - with status per phase and known follow-ups.
 tags: [plan, roadmap]
-timestamp: 2026-11-24T18:11:00+01:00
+timestamp: 2026-12-17T10:00:00+01:00
 resource: ../pom.xml
 ---
 
@@ -11,9 +11,9 @@ resource: ../pom.xml
 
 Each phase ends green (`mvn verify`, plus ITs from phase 2) with docs and [log.md](log.md) updated.
 
-Status as of 2026-11-24 (commit 6f53498): phases 0–3 done apart from the follow-ups below. Phase 4 partly done;
-`generate-poms` is done. Compile with dependency jars ([0014](decisions/0014-compile-with-dependency-jars.md)) is done.
-Phase 5, `magik:test`, is done. 167 unit tests and 15 ITs green.
+Status as of 2026-12-17 (commit 43b0161): phases 0–3 done apart from the follow-ups below. Phase 4 partly done;
+`generate-poms` and opt-in fast start are done. Compile with dependency jars ([0014](decisions/0014-compile-with-dependency-jars.md)) is done.
+Phase 5, `magik:test`, is done. 180 unit tests and 15 ITs green (`mvn verify`, `mvn -Prun-its verify`).
 
 ## Phase 0: Spike and engine prerequisites (done)
 
